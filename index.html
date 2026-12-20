@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>BEGAME 7.0 Ultimate — Bağımsız 3D Oyun Platformu & Stüdyo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#0F1115;--surface:#191B1F;--card:#22252B;--card2:#282C34;
+  --border:#2E333B;--text:#F8FAFC;--muted:#9CA3AF;
+  --emerald:#00B06F;--emerald-h:#00C97E;--blue:#3B82F6;
+  --gold:#F5C542;--danger:#EF4444;--purple:#A855F7;
+  --radius:14px;--top-h:56px;--rail-w:210px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans','Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;user-select:none}
+button,input,select,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+input,select,textarea{user-select:text}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#343A46;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:#4B5563}
+.hidden{display:none!important}
+.flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-2{gap:8px}.gap-3{gap:12px}.flex-wrap{flex-wrap:wrap}
+
+/* ---------- SHELL ---------- */
+#shell{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--bg)}
+.topbar{height:var(--top-h);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--border);z-index:40}
+.brand{display:flex;align-items:center;gap:9px;cursor:pointer;flex-shrink:0}
+.brand-name{font-size:19px;font-weight:900;letter-spacing:-0.03em}
+.brand-ver{font-size:10px;font-weight:800;color:var(--emerald);background:rgba(0,176,111,0.14);border:1px solid rgba(0,176,111,0.35);padding:2px 6px;border-radius:6px}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--text);background:transparent;border:1px solid transparent;transition:all .15s;position:relative;flex-shrink:0}
+.icon-btn:hover{background:var(--card);border-color:var(--border)}
+.search-wrap{flex:1;max-width:440px;position:relative}
+.search-wrap input{width:100%;height:38px;border-radius:99px;background:var(--bg);border:1px solid var(--border);padding:0 16px 0 40px;font-size:13px;outline:none;transition:border-color .15s}
+.search-wrap input:focus{border-color:var(--blue)}
+.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--card);border:1px solid var(--border);font-size:12.5px;font-weight:700;white-space:nowrap}
+.pill-coin{color:var(--gold);border-color:rgba(245,197,66,.32);background:rgba(245,197,66,.08)}
+.pill-daily{color:var(--emerald);border-color:rgba(0,176,111,.35);background:rgba(0,176,111,.1);cursor:pointer}
+.mini-user{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:99px;background:var(--card);border:1px solid var(--border);cursor:pointer;font-weight:700;font-size:12.5px}
+.mini-user:hover{border-color:#4B5563}
+.mini-avatar{width:28px;height:28px;border-radius:50%;overflow:hidden;border:2px solid var(--emerald);background:#111;display:flex;align-items:center;justify-content:center}
+.dot-badge{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+
+.shell-body{flex:1;display:flex;overflow:hidden;position:relative}
+.rail{width:var(--rail-w);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:12px 10px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;transition:width .2s}
+.rail.collapsed{width:64px}
+.rail.collapsed .nav-label,.rail.collapsed .rail-foot{display:none}
+.nav-btn{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;color:var(--muted);font-weight:700;font-size:13.5px;transition:all .15s;text-align:left}
+.nav-btn:hover{background:var(--card);color:var(--text)}
+.nav-btn.active{background:rgba(59,130,246,.14);color:#fff;border:1px solid rgba(59,130,246,.35)}
+.nav-ico{width:20px;height:20px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.rail-foot{margin-top:auto;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.5}
+
+.content{flex:1;overflow-y:auto;padding:20px 24px 64px;position:relative}
+.page{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:22px;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- BUTTONS & INPUTS ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:700;transition:all .15s;border:1px solid transparent;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-play{background:var(--emerald);color:#fff;font-weight:800;box-shadow:0 4px 14px rgba(0,176,111,.3)}
+.btn-play:hover{background:var(--emerald-h)}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-blue:hover{background:#2563EB}
+.btn-card{background:var(--card);border-color:var(--border);color:var(--text)}
+.btn-card:hover{background:var(--card2);border-color:#4B5563}
+.btn-danger{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.4);color:#FCA5A5}
+.btn-danger:hover{background:rgba(239,68,68,.28)}
+.btn-sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.inp,.sel,.txta{width:100%;padding:9px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:13px;outline:none}
+.inp:focus,.sel:focus,.txta:focus{border-color:var(--blue)}
+
+/* ---------- HOME ---------- */
+.home-hero{display:grid;grid-template-columns:1fr 340px;gap:16px}
+.greet-card{padding:22px 24px;border-radius:18px;background:linear-gradient(135deg,#1A2234 0%,#191B1F 55%,#142921 100%);border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.streak-card{padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.streak-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.s-day{padding:6px 2px;border-radius:8px;background:var(--bg);border:1px solid var(--border);text-align:center;font-size:10px;font-weight:700;color:var(--muted)}
+.s-day.done{background:rgba(0,176,111,.18);border-color:var(--emerald);color:#6EE7B7}
+.s-day.today{background:rgba(245,197,66,.2);border-color:var(--gold);color:var(--gold)}
+
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sec-title{font-size:17px;font-weight:800;letter-spacing:-0.01em}
+
+.friends-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.friend-chip{width:118px;flex-shrink:0;padding:12px 8px;border-radius:14px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:border-color .15s}
+.friend-chip:hover{border-color:var(--blue)}
+.f-av{width:54px;height:54px;border-radius:50%;position:relative;background:#111;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:visible}
+.f-av svg{border-radius:50%;width:100%;height:100%}
+.f-dot{position:absolute;bottom:0;right:0;width:13px;height:13px;border-radius:50%;background:var(--emerald);border:2.5px solid var(--card)}
+.f-name{font-size:12px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-mode{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* ---------- GAME CARDS (16:9) ---------- */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.g-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+.g-card:hover{transform:translateY(-4px);border-color:#4B5563;box-shadow:0 12px 28px rgba(0,0,0,.38)}
+.g-thumb{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#111}
+.g-thumb canvas,.g-thumb svg{width:100%;height:100%;display:block;transition:transform .25s}
+.g-card:hover .g-thumb canvas,.g-card:hover .g-thumb svg{transform:scale(1.05)}
+.g-badge-live{position:absolute;top:8px;left:8px;padding:3px 8px;border-radius:99px;background:rgba(15,17,21,.78);backdrop-filter:blur(6px);font-size:10.5px;font-weight:800;color:#fff;display:flex;align-items:center;gap:5px;border:1px solid rgba(255,255,255,.12)}
+.g-badge-live i{width:7px;height:7px;border-radius:50%;background:var(--emerald);display:inline-block}
+.g-hover-play{position:absolute;inset:0;background:rgba(15,17,21,.45);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .18s}
+.g-card:hover .g-hover-play{opacity:1}
+.g-body{padding:11px 13px 13px;display:flex;flex-direction:column;gap:6px;flex:1}
+.g-title{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-meta{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:700}
+.g-like{color:#6EE7B7}
+
+/* ---------- CHIPS ---------- */
+.chip-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.chip{padding:7px 13px;border-radius:99px;background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:12.5px;font-weight:700;transition:all .15s}
+.chip:hover{color:#fff;border-color:#4B5563}
+.chip.active{background:#fff;color:#0F1115;border-color:#fff}
+
+/* ---------- AVATAR EDITOR ---------- */
+.av-split{display:grid;grid-template-columns:54% 46%;gap:16px;min-height:540px}
+.av-viewport{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:radial-gradient(circle at 50% 35%,#2A3140,#11141A);min-height:460px}
+#av-canvas{width:100%;height:100%;display:block;cursor:grab}
+#av-canvas:active{cursor:grabbing}
+.av-vp-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;pointer-events:none}
+.av-vp-top>*{pointer-events:auto}
+.av-vp-bot{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.av-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+.tabs-bar{display:flex;gap:2px;padding:6px;background:var(--card);border-bottom:1px solid var(--border);overflow-x:auto}
+.tab-btn{padding:8px 11px;border-radius:8px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.tab-btn:hover{color:#fff}
+.tab-btn.active{background:var(--blue);color:#fff}
+.av-scroll{padding:14px;overflow-y:auto;max-height:490px;display:flex;flex-direction:column;gap:14px}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+.opt-card{padding:9px 8px;border-radius:10px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:11.5px;font-weight:700;transition:all .14s}
+.opt-card:hover{border-color:#4B5563;background:var(--card2)}
+.opt-card.active{border-color:var(--blue);background:rgba(59,130,246,.16)}
+.opt-price{font-size:10px;color:var(--gold);font-weight:800}
+.swatch-row{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:26px;height:26px;border-radius:7px;border:2px solid rgba(255,255,255,.15);cursor:pointer;transition:transform .12s}
+.sw:hover{transform:scale(1.1)}
+.sw.active{border-color:#fff;box-shadow:0 0 0 2px var(--blue)}
+
+/* ---------- TABLES / PANELS ---------- */
+.panel{padding:18px;border-radius:16px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:14px}
+.stats-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat-tile{padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--border)}
+.stat-k{font-size:11.5px;color:var(--muted);font-weight:700}
+.stat-v{font-size:22px;font-weight:900;margin-top:4px}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.b-card{padding:13px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:flex;gap:11px;align-items:center}
+.b-card.earned{border-color:rgba(0,176,111,.5);background:rgba(0,176,111,.08)}
+.prog-bar{height:6px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:6px}
+.prog-fill{height:100%;background:var(--emerald);border-radius:99px}
+
+/* ---------- MODALS & POPOVERS ---------- */
+.modal-bg{position:fixed;inset:0;z-index:80;background:rgba(5,7,11,.76);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{width:100%;max-width:760px;max-height:92vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.65);display:flex;flex-direction:column}
+.modal-sm{max-width:440px;padding:22px;gap:14px}
+.gd-banner{position:relative;width:100%;aspect-ratio:16/7;overflow:hidden;background:#111;flex-shrink:0}
+.gd-banner canvas,.gd-banner svg{width:100%;height:100%;display:block}
+.gd-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:rgba(15,17,21,.75);color:#fff;font-size:18px;border:1px solid rgba(255,255,255,.16)}
+.gd-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.gd-body{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.server-row{padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.popover{position:fixed;top:60px;right:16px;width:310px;max-height:380px;overflow-y:auto;z-index:75;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.55);padding:12px}
+.notif-item{padding:9px;border-radius:9px;background:var(--card);border:1px solid var(--border);font-size:12px;margin-top:7px;line-height:1.4}
+
+/* ---------- 3D GAME & HUD ---------- */
+#game-wrap{position:fixed;inset:0;z-index:1;touch-action:none}
+#hud{position:fixed;inset:0;z-index:20;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px}
+.hud-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.hud-cluster{display:flex;align-items:center;gap:6px;flex-wrap:wrap;pointer-events:auto}
+.hud-sq{width:38px;height:38px;border-radius:10px;background:rgba(15,17,21,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;transition:all .14s}
+.hud-sq:hover{background:rgba(34,37,43,.92);border-color:rgba(255,255,255,.3)}
+.hud-sq.active{background:var(--blue);border-color:var(--blue)}
+.hud-pill{padding:7px 12px;border-radius:10px;background:rgba(15,17,21,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.hud-banner{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:21;padding:7px 18px;border-radius:99px;background:rgba(15,17,21,.8);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);font-weight:900;font-size:13.5px;pointer-events:none;white-space:nowrap}
+
+.leaderstats{position:fixed;top:56px;right:12px;width:236px;max-height:280px;overflow-y:auto;z-index:22;background:rgba(15,17,21,.78);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 10px;pointer-events:auto;font-size:12px}
+.ls-head,.ls-row{display:flex;justify-content:space-between;align-items:center;padding:4px 4px;border-radius:6px}
+.ls-head{color:var(--muted);font-weight:800;font-size:10.5px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:3px}
+.ls-row.me{background:rgba(59,130,246,.22);font-weight:800}
+
+.chat-box{position:fixed;left:12px;bottom:76px;width:300px;max-width:74vw;z-index:22;background:rgba(15,17,21,.58);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px;pointer-events:auto;display:flex;flex-direction:column;gap:6px;transition:opacity .25s}
+.chat-box.dim{opacity:.55}
+.chat-msgs{max-height:130px;overflow-y:auto;font-size:12px;line-height:1.45;display:flex;flex-direction:column;gap:3px}
+.chat-inp{width:100%;padding:6px 9px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.16);font-size:12px;outline:none}
+
+.hud-bot{display:flex;justify-content:center;align-items:flex-end;width:100%;pointer-events:none}
+.hotbar{display:flex;gap:5px;padding:5px;border-radius:13px;background:rgba(15,17,21,.76);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);pointer-events:auto;overflow-x:auto;max-width:96vw}
+.hb-slot{width:52px;height:52px;border-radius:9px;background:rgba(34,37,43,.85);border:2px solid transparent;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#E5E7EB;flex-shrink:0;transition:all .12s;padding:2px;text-align:center}
+.hb-slot:hover{background:rgba(52,58,70,.95)}
+.hb-slot.active{border-color:#fff;background:rgba(59,130,246,.32);box-shadow:0 0 12px rgba(59,130,246,.4)}
+.hb-num{position:absolute;top:2px;left:4px;font-size:9px;color:var(--muted);font-weight:800}
+
+/* Studio Inspector */
+#studio-inspector{position:fixed;top:56px;right:12px;width:252px;max-height:calc(100vh - 140px);overflow-y:auto;z-index:23;background:rgba(25,27,31,.92);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:14px;padding:12px;pointer-events:auto;display:flex;flex-direction:column;gap:10px;font-size:12px}
+
+/* Crosshair & Emote Wheel */
+#reticle{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:14px;height:14px;border:2px solid #fff;border-radius:50%;z-index:24;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.8)}
+#reticle::after{content:'';position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:50%;background:var(--emerald);transform:translate(-50%,-50%)}
+#emote-wheel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:65;background:rgba(15,17,21,.92);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:20px;padding:16px;display:grid;grid-template-columns:repeat(3,88px);gap:8px}
+
+/* Touch controls */
+#touch-ui{position:fixed;inset:0;z-index:21;pointer-events:none;display:none}
+.stick-zone{position:fixed;left:18px;bottom:84px;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);pointer-events:auto}
+.stick-knob{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.45);border:2px solid #fff}
+.touch-right{position:fixed;right:18px;bottom:84px;display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:auto}
+.t-jump{width:76px;height:76px;border-radius:50%;background:rgba(0,176,111,.78);border:3px solid #fff;font-weight:900;font-size:13px;color:#fff}
+
+/* Toast & Float text */
+#toasts{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:6px;pointer-events:none;align-items:center}
+.toast{padding:9px 16px;border-radius:99px;background:#191B1F;border:1px solid var(--border);font-size:12.5px;font-weight:800;box-shadow:0 10px 26px rgba(0,0,0,.5);transition:all .25s}
+#floats{position:fixed;inset:0;z-index:26;pointer-events:none;overflow:hidden}
+.flt{position:absolute;font-weight:900;font-size:16px;color:var(--gold);text-shadow:0 2px 8px #000;animation:fltUp 1s ease-out forwards}
+@keyframes fltUp{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-52px) scale(1.12)}}
+#countdown{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%);z-index:45;font-size:78px;font-weight:900;color:#fff;text-shadow:0 6px 32px rgba(0,0,0,.7);pointer-events:none}
+
+/* RESPONSIVE */
+@media(max-width:960px){
+  .home-hero{grid-template-columns:1fr}
+  .av-split{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .shell-body{flex-direction:column-reverse}
+  .rail,.rail.collapsed{width:100%;flex-direction:row;justify-content:space-around;border-right:none;border-top:1px solid var(--border);padding:5px 4px;overflow-x:auto}
+  .rail .nav-label{display:block;font-size:9.5px}
+  .rail-foot{display:none}
+  .nav-btn{flex-direction:column;gap:2px;padding:6px 4px;align-items:center;justify-content:center;min-width:50px}
+  .search-wrap,.pill-daily{display:none}
+  .content{padding:14px 12px 24px}
+  .chat-box{bottom:70px;width:220px}
+  .leaderstats{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- 3D VIEWPORT -->
+<div id="game-wrap"></div>
+<div id="floats"></div>
+<div id="reticle" class="hidden"></div>
+<div id="countdown" class="hidden"></div>
+<div id="toasts"></div>
+
+<!-- ==================== PLATFORM SHELL ==================== -->
+<div id="shell">
+  <header class="topbar">
+    <div class="flex items-center gap-2">
+      <button class="icon-btn" id="btn-rail-toggle" title="Menü">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="brand" onclick="nav('home')">
+        <!-- Geometric BEGAME inline SVG logo -->
+        <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+          <rect width="36" height="36" rx="9" fill="#00B06F"/>
+          <path d="M11 8h11a5 5 0 0 1 3 9 5.5 5.5 0 0 1-2.5 10.5H11V8zm5 7.5h4.5a2 2 0 1 0 0-4H16v4zm0 8h5a2.3 2.3 0 1 0 0-4.6H16v4.6z" fill="#fff"/>
+        </svg>
+        <span class="brand-name">BEGAME</span>
+        <span class="brand-ver">7.0</span>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="global-search" type="text" placeholder="Deneyim veya arkadaş ara..." oninput="onGlobalSearch(this.value)">
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button class="pill pill-daily" id="top-daily-btn" onclick="nav('home')">🎁 Günlük</button>
+      <button class="icon-btn" id="top-notif-btn" title="Bildirimler" onclick="toggleNotifs()">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="dot-badge" id="notif-dot"></span>
+      </button>
+      <div class="pill pill-coin" id="top-coin-pill">🪙 0</div>
+      <div class="mini-user" onclick="nav('profile')">
+        <div class="mini-avatar" id="top-mini-av"></div>
+        <span id="top-username">Oyuncu</span>
+      </div>
+      <button class="icon-btn" title="Ayarlar" onclick="nav('settings')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell-body">
+    <nav class="rail" id="rail">
+      <button class="nav-btn active" data-page="home" onclick="nav('home')">
+        <span class="nav-ico">🏠</span><span class="nav-label">Ana Sayfa</span>
+      </button>
+      <button class="nav-btn" data-page="discover" onclick="nav('discover')">
+        <span class="nav-ico">🧭</span><span class="nav-label">Keşfet</span>
+      </button>
+      <button class="nav-btn" data-page="avatar" onclick="nav('avatar')">
+        <span class="nav-ico">🧍</span><span class="nav-label">Avatar</span>
+      </button>
+      <button class="nav-btn" data-page="studio" onclick="nav('studio')">
+        <span class="nav-ico">🛠️</span><span class="nav-label">Oluştur</span>
+      </button>
+      <button class="nav-btn" data-page="community" onclick="nav('community')">
+        <span class="nav-ico">👥</span><span class="nav-label">Topluluk</span>
+      </button>
+      <button class="nav-btn" data-page="profile" onclick="nav('profile')">
+        <span class="nav-ico">🏅</span><span class="nav-label">Profil</span>
+      </button>
+      <button class="nav-btn" data-page="settings" onclick="nav('settings')">
+        <span class="nav-ico">⚙️</span><span class="nav-label">Ayarlar</span>
+      </button>
+      <div class="rail-foot">
+        <b>BEGAME 7.0 Ultimate</b><br>
+        %100 bağımsız, reklamsız, ücretsiz. Tüm BeCoin'ler yalnızca oynayarak kazanılır.
+      </div>
+    </nav>
+
+    <main class="content" id="main-content">
+      <!-- 1. ANA SAYFA -->
+      <section class="page" id="page-home">
+        <div class="home-hero">
+          <div class="greet-card">
+            <div>
+              <div style="font-size:12px;color:var(--emerald);font-weight:800;margin-bottom:6px">● ÇEVRİMİÇİ PLATFORM</div>
+              <h1 style="font-size:clamp(22px,3vw,30px);font-weight:900;letter-spacing:-0.02em" id="home-greet">Hoş geldin!</h1>
+              <p style="color:var(--muted);margin-top:6px;line-height:1.5;max-width:560px">BEGAME Plaza'da arkadaşlarınla buluş, 20 aşamalı Mega Obby'yi fethet, kendi dünyanı Stüdyo'da inşa et veya Süper Yarış'ta zirveye çık!</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button class="btn btn-play" onclick="openGameDetail('plaza')">▶ Hemen Oyna</button>
+              <button class="btn btn-card" onclick="nav('studio')">🛠️ Harita Oluştur</button>
+              <button class="btn btn-card" onclick="nav('avatar')">🎨 Avatarı Düzenle</button>
+            </div>
+          </div>
+          <div class="streak-card">
+            <div class="flex justify-between items-center">
+              <b style="font-size:14px">🎁 Günlük Seri Ödülü</b>
+              <span style="font-size:11.5px;color:var(--gold);font-weight:800" id="streak-lbl">Gün 1/7</span>
+            </div>
+            <div class="streak-days" id="streak-days"></div>
+            <button class="btn btn-play" id="claim-daily-btn" onclick="claimDaily()">Ücretsiz BeCoin Al</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-head">
+            <div class="sec-title">Bağlantılar / Arkadaşlar</div>
+            <button class="btn btn-card btn-sm" onclick="nav('community')">Tümünü Gör →</button>
+          </div>
+          <div class="friends-row" id="home-friends-row"></div>
+        </div>
+
+        <div id="home-continue-wrap">
+          <div class="sec-head"><div class="sec-title">Kaldığın Yerden Devam Et</div></div>
+          <div class="cards-grid" id="home-continue-grid"></div>
+        </div>
+
+        <div>
+          <div class="sec-head"><div class="sec-title">Senin İçin Önerilenler</div></div>
+          <div class="cards-grid" id="home-rec-grid"></div>
+        </div>
+
+        <div id="home-fav-wrap" class="hidden">
+          <div class="sec-head"><div class="sec-title">Favorilerim</div></div>
+          <div class="cards-grid" id="home-fav-grid"></div>
+        </div>
+      </section>
+
+      <!-- 2. KEŞFET -->
+      <section class="page hidden" id="page-discover">
+        <div class="flex justify-between items-center flex-wrap gap-3">
+          <h1 style="font-size:24px;font-weight:900">Keşfet</h1>
+          <select id="disc-sort" class="sel" style="width:170px" onchange="renderDiscover()">
+            <option value="popular">Popüler</option>
+            <option value="liked">En Beğenilen</option>
+            <option value="newest">En Yeni</option>
+          </select>
+        </div>
+        <div class="chip-row" id="disc-cats"></div>
+        <div class="cards-grid" id="disc-grid"></div>
+      </section>
+
+      <!-- 3. AVATAR EDİTÖRÜ -->
+      <section class="page hidden" id="page-avatar">
+        <div class="av-split">
+          <div class="av-viewport" id="av-vp">
+            <canvas id="av-canvas"></canvas>
+            <div class="av-vp-top">
+              <div class="flex gap-2">
+                <button class="btn btn-card btn-sm" onclick="setAvBackdrop('studio')">Stüdyo</button>
+                <button class="btn btn-card btn-sm" onclick="setAvBackdrop('grid')">Grid</button>
+                <button class="btn btn-card btn-sm" onclick="setAvBackdrop('sunset')">Gün Batımı</button>
+                <button class="btn btn-card btn-sm" onclick="setAvBackdrop('cyber')">Siber</button>
+              </div>
+              <div class="pill pill-coin" id="av-coin-pill">🪙 0</div>
+            </div>
+            <div class="av-vp-bot">
+              <button class="btn btn-card btn-sm" onclick="setAvAnim('idle')">Duruş</button>
+              <button class="btn btn-card btn-sm" onclick="setAvAnim('walk')">Yürü</button>
+              <button class="btn btn-card btn-sm" onclick="setAvAnim('jump')">Zıpla</button>
+              <button class="btn btn-card btn-sm" onclick="setAvAnim('wave')">El Salla</button>
+              <button class="btn btn-card btn-sm" onclick="setAvAnim('dance')">Dans</button>
+            </div>
+          </div>
+
+          <div class="av-panel">
+            <div class="tabs-bar" id="av-tabs">
+              <button class="tab-btn active" data-t="presets" onclick="setAvTab('presets')">Hazır Setler</button>
+              <button class="tab-btn" data-t="body" onclick="setAvTab('body')">Vücut & Rig</button>
+              <button class="tab-btn" data-t="faces" onclick="setAvTab('faces')">Yüzler</button>
+              <button class="tab-btn" data-t="clothes" onclick="setAvTab('clothes')">Kıyafetler</button>
+              <button class="tab-btn" data-t="acc" onclick="setAvTab('acc')">Aksesuar</button>
+              <button class="tab-btn" data-t="trails" onclick="setAvTab('trails')">İz & Aura</button>
+            </div>
+            <div class="av-scroll" id="av-tab-content"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. OLUŞTUR (STUDIO HUB) -->
+      <section class="page hidden" id="page-studio">
+        <div class="panel">
+          <div class="flex justify-between items-center flex-wrap gap-3">
+            <div>
+              <h1 style="font-size:22px;font-weight:900">🛠️ BEGAME Studio</h1>
+              <p style="color:var(--muted);font-size:13px;margin-top:4px">Şablon seç, 3D editörde tasarla, canlı test et ve Keşfet'te toplulukla paylaş!</p>
+            </div>
+            <label class="btn btn-card" style="cursor:pointer">
+              ⬆️ JSON İçe Aktar
+              <input type="file" accept=".json" class="hidden" onchange="importStudioJSON(event)">
+            </label>
+          </div>
+          <div class="cards-grid" id="studio-templates-grid"></div>
+        </div>
+        <div class="panel">
+          <div class="sec-title">Kayıtlı Projelerim</div>
+          <div class="cards-grid" id="studio-projects-grid"></div>
+        </div>
+        <div class="panel">
+          <div class="sec-title">Yayınlanan Topluluk Haritalarım</div>
+          <div class="cards-grid" id="studio-published-grid"></div>
+        </div>
+      </section>
+
+      <!-- 5. TOPLULUK -->
+      <section class="page hidden" id="page-community">
+        <div class="panel">
+          <div class="flex justify-between items-center flex-wrap gap-2">
+            <h1 style="font-size:22px;font-weight:900">👥 Topluluk & Arkadaşlar</h1>
+            <div class="chip-row">
+              <button class="chip active" onclick="renderCommunity('all',this)">Tümü (8)</button>
+              <button class="chip" onclick="renderCommunity('online',this)">Oyunda</button>
+            </div>
+          </div>
+          <div class="cards-grid" id="community-friends-grid"></div>
+        </div>
+        <div class="panel">
+          <div class="sec-title">🏆 Küresel BeCoin & Rozet Sıralaması</div>
+          <div id="community-lb"></div>
+        </div>
+      </section>
+
+      <!-- 6. PROFİL -->
+      <section class="page hidden" id="page-profile">
+        <div class="panel">
+          <div class="flex justify-between items-center flex-wrap gap-3">
+            <div class="flex items-center gap-3">
+              <div id="prof-av-big" style="width:68px;height:68px;border-radius:50%;overflow:hidden;border:3px solid var(--emerald);background:#111"></div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <input id="prof-name-inp" class="inp" style="font-size:18px;font-weight:900;width:210px;padding:6px 10px" maxlength="16" onchange="updateUsername(this.value)">
+                </div>
+                <div style="font-size:12.5px;color:var(--muted);margin-top:4px" id="prof-sub">Seviye 1 • 0 / 100 XP</div>
+              </div>
+            </div>
+            <div class="pill pill-coin" style="font-size:15px" id="prof-coin">🪙 0 BeCoin</div>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" id="prof-xp-bar" style="width:0%;background:var(--blue)"></div></div>
+        </div>
+        <div class="stats-4" id="prof-stats"></div>
+        <div class="panel">
+          <div class="sec-title">Başarım Rozetleri (10)</div>
+          <div class="badge-grid" id="prof-badges"></div>
+        </div>
+      </section>
+
+      <!-- 7. AYARLAR -->
+      <section class="page hidden" id="page-settings">
+        <div class="panel">
+          <h1 style="font-size:22px;font-weight:900">⚙️ Platform Ayarları</h1>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+            <div><label style="font-size:12px;color:var(--muted);font-weight:700">Grafik Kalitesi</label>
+              <select id="s-qual" class="sel" style="margin-top:5px" onchange="setSetting('quality',this.value)">
+                <option value="low">Düşük (Maks. FPS)</option><option value="medium">Orta (Dengeli)</option>
+                <option value="high">Yüksek (Gölgeli)</option><option value="ultra">Ultra (Keskin + Parçacık)</option>
+              </select></div>
+            <div><label style="font-size:12px;color:var(--muted);font-weight:700">Varsayılan Gökyüzü</label>
+              <select id="s-sky" class="sel" style="margin-top:5px" onchange="setSetting('sky',this.value)">
+                <option value="day">☀️ Gündüz</option><option value="sunset">🌅 Gün Batımı</option>
+                <option value="night">🌙 Gece</option><option value="cyber">🌃 Siber Neon</option>
+              </select></div>
+            <div><label style="font-size:12px;color:var(--muted);font-weight:700">Kamera Hassasiyeti (<span id="s-sens-v">1.0</span>x)</label>
+              <input id="s-sens" type="range" min="0.4" max="2.4" step="0.1" value="1" style="width:100%;margin-top:10px" oninput="setSetting('sens',parseFloat(this.value))"></div>
+            <div><label style="font-size:12px;color:var(--muted);font-weight:700">Ana Ses (<span id="s-vol-v">80</span>%)</label>
+              <input id="s-vol" type="range" min="0" max="1" step="0.05" value="0.8" style="width:100%;margin-top:10px" oninput="setSetting('volume',parseFloat(this.value))"></div>
+            <div><label style="font-size:12px;color:var(--muted);font-weight:700">Mobil Kontroller</label>
+              <select id="s-mob" class="sel" style="margin-top:5px" onchange="setSetting('mobile',this.value)">
+                <option value="auto">Otomatik</option><option value="on">Her Zaman Açık</option><option value="off">Kapalı</option>
+              </select></div>
+            <div class="flex flex-wrap gap-2 items-center" style="padding-top:16px">
+              <button class="btn btn-card" id="s-fps-btn" onclick="toggleSetting('showFps')">FPS: Kapalı</button>
+              <button class="btn btn-card" id="s-sl-btn" onclick="toggleSetting('shiftLockDefault')">Shift-Lock: Kapalı</button>
+              <button class="btn btn-card" id="s-mute-btn" onclick="toggleSetting('muted')">Ses: Açık</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="border-color:rgba(239,68,68,.35)">
+          <div class="flex justify-between items-center flex-wrap gap-3">
+            <div><b style="color:#FCA5A5">Kayıtlı Verileri Temizle</b><p style="font-size:12px;color:var(--muted)">Tüm BeCoin, rozet, avatar, rekor ve yerel projeler sıfırlanır.</p></div>
+            <button class="btn btn-danger" onclick="showModal('reset-modal')">🗑️ Tümünü Sıfırla</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS POPOVER -->
+<div id="notif-pop" class="popover hidden">
+  <div class="flex justify-between items-center"><b>Bildirimler</b><button class="btn btn-card btn-sm" onclick="toggleNotifs()">Kapat</button></div>
+  <div id="notif-list"></div>
+</div>
+
+<!-- GAME DETAIL MODAL -->
+<div id="gd-modal" class="modal-bg hidden" onclick="if(event.target===this)hideModal('gd-modal')">
+  <div class="modal">
+    <div class="gd-banner">
+      <div id="gd-art" style="width:100%;height:100%"></div>
+      <button class="gd-close" onclick="hideModal('gd-modal')">✕</button>
+    </div>
+    <div class="gd-head">
+      <div>
+        <h2 id="gd-title" style="font-size:22px;font-weight:900"></h2>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:3px" id="gd-creator">@BEGAME_Studio</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="btn btn-card" id="gd-fav-btn" onclick="toggleFavCurrent()">☆ Favori</button>
+        <button class="btn btn-card" id="gd-like-btn" onclick="voteCurrent(1)">👍 <span id="gd-like-pct">96%</span></button>
+        <button class="btn btn-card" id="gd-dis-btn" onclick="voteCurrent(-1)">👎</button>
+        <button class="btn btn-play" style="padding:11px 28px;font-size:15px" id="gd-play-btn">▶ OYNA</button>
+      </div>
+    </div>
+    <div class="tabs-bar" style="padding:6px 18px">
+      <button class="tab-btn active" onclick="setGdTab('about',this)">Hakkında</button>
+      <button class="tab-btn" onclick="setGdTab('servers',this)">Sunucular</button>
+      <button class="tab-btn" onclick="setGdTab('lb',this)">Liderlik</button>
+      <button class="tab-btn" onclick="setGdTab('shop',this)">Mağaza</button>
+    </div>
+    <div class="gd-body" id="gd-body"></div>
+  </div>
+</div>
+
+<!-- PUBLISH MODAL -->
+<div id="pub-modal" class="modal-bg hidden" onclick="if(event.target===this)hideModal('pub-modal')">
+  <div class="modal modal-sm">
+    <h3 style="font-size:19px;font-weight:900">🚀 Toplulukta Yayınla</h3>
+    <input id="pub-name" class="inp" placeholder="Harita Adı" maxlength="30">
+    <textarea id="pub-desc" class="txta" rows="2" placeholder="Kısa açıklama..." maxlength="100"></textarea>
+    <select id="pub-cat" class="sel"><option>Topluluk</option><option>Parkur</option><option>İnşa</option><option>Aksiyon</option><option>Sosyal</option></select>
+    <div class="flex gap-2 justify-between">
+      <button class="btn btn-card" onclick="hideModal('pub-modal')">Vazgeç</button>
+      <button class="btn btn-play" onclick="confirmPublish()">Yayınla</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div id="reset-modal" class="modal-bg hidden">
+  <div class="modal modal-sm">
+    <h3 style="font-size:19px;font-weight:900;color:#FCA5A5">Tüm Veriler Silinsin mi?</h3>
+    <p style="font-size:13px;color:var(--muted)">Bu işlem geri alınamaz. Tüm ilerlemen sıfırlanacak.</p>
+    <div class="flex gap-2 justify-between">
+      <button class="btn btn-card" onclick="hideModal('reset-modal')">İptal</button>
+      <button class="btn btn-danger" onclick="confirmReset()">Evet, Sıfırla</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT MODAL -->
+<div id="result-modal" class="modal-bg hidden">
+  <div class="modal modal-sm" style="text-align:center">
+    <h3 id="res-title" style="font-size:24px;font-weight:900">🏆 Tebrikler!</h3>
+    <div id="res-text" style="font-size:13.5px;color:#E5E7EB;line-height:1.6"></div>
+    <div class="flex gap-2">
+      <button class="btn btn-play" style="flex:1" id="res-retry">Tekrar Oyna</button>
+      <button class="btn btn-card" onclick="hideModal('result-modal');exitGame('home')">Ana Sayfa</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== IN-GAME HUD ==================== -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-cluster">
+      <button class="hud-sq" title="BEGAME Menü (ESC)" onclick="toggleEscMenu()">
+        <svg width="20" height="20" viewBox="0 0 36 36"><rect width="36" height="36" rx="8" fill="#00B06F"/><path d="M11 8h11a5 5 0 0 1 3 9 5.5 5.5 0 0 1-2.5 10.5H11V8zm5 7.5h4.5a2 2 0 1 0 0-4H16v4zm0 8h5a2.3 2.3 0 1 0 0-4.6H16v4.6z" fill="#fff"/></svg>
+      </button>
+      <button class="hud-sq" id="hud-chat-btn" title="Sohbet (/)" onclick="toggleChat()">💬</button>
+      <button class="hud-sq" title="İfadeler (B)" onclick="toggleEmoteWheel()">😊</button>
+      <button class="hud-sq" id="hud-sl-btn" title="Shift-Lock (Sol Shift)" onclick="toggleShiftLock()">🎯</button>
+      <button class="hud-sq" title="Yeniden Doğ (R)" onclick="respawnPlayer(true)">🔄</button>
+      <button class="hud-sq" title="Tam Ekran" onclick="toggleFullscreen()">⛶</button>
+    </div>
+    <div class="hud-cluster">
+      <div class="hud-pill hidden" id="hud-fps">60 FPS</div>
+      <div class="hud-pill" style="color:var(--gold)" id="hud-coin">🪙 0</div>
+      <button class="hud-sq" title="Oyuncu Listesi (Tab)" onclick="toggleLeaderstats()">📊</button>
+    </div>
+  </div>
+
+  <div class="hud-bot">
+    <div class="hotbar" id="hotbar"></div>
+  </div>
+</div>
+
+<div class="hud-banner hidden" id="hud-banner"></div>
+
+<div class="leaderstats hidden" id="leaderstats">
+  <div class="ls-head"><span id="ls-col1">Oyuncu</span><span id="ls-col2">Skor</span></div>
+  <div id="ls-rows"></div>
+</div>
+
+<div class="chat-box hidden" id="chat-box">
+  <div class="chat-msgs" id="chat-msgs"></div>
+  <input id="chat-inp" class="chat-inp" placeholder="Sohbet için yaz (/help)..." maxlength="90" onkeydown="onChatKey(event)">
+</div>
+
+<!-- Studio Inspector -->
+<div id="studio-inspector" class="hidden">
+  <div class="flex justify-between items-center"><b>🛠️ Explorer & Özellikler</b><button class="btn btn-card btn-sm" onclick="toggleInspector()">Gizle</button></div>
+  <div style="font-size:11px;color:var(--muted)" id="st-count">Blok: 0 | Grid: 2 | F: Uçuş | P: Test</div>
+  <div><label style="font-size:11px;color:var(--muted)">Blok Türü</label>
+    <select id="st-type" class="sel" style="margin-top:3px" onchange="stState.type=this.value"></select></div>
+  <div><label style="font-size:11px;color:var(--muted)">Malzeme</label>
+    <select id="st-mat" class="sel" style="margin-top:3px" onchange="stState.mat=this.value"></select></div>
+  <div><label style="font-size:11px;color:var(--muted)">Renk</label>
+    <div class="swatch-row" id="st-colors" style="margin-top:4px"></div></div>
+  <div class="flex gap-2">
+    <button class="btn btn-card btn-sm" style="flex:1" onclick="stRotate()">↻ Döndür (R)</button>
+    <select id="st-snap" class="sel" style="width:78px;padding:4px" onchange="stState.snap=parseFloat(this.value)">
+      <option value="0.5">0.5</option><option value="1">1.0</option><option value="2" selected>2.0</option>
+    </select>
+  </div>
+  <div class="flex gap-2">
+    <button class="btn btn-card btn-sm" style="flex:1" onclick="stUndo()">↩️ Geri Al</button>
+    <button class="btn btn-card btn-sm" style="flex:1" onclick="stRedo()">↪️ İleri Al</button>
+  </div>
+  <button class="btn btn-blue btn-sm" onclick="toggleStudioPlay()">▶️ Canlı Test / İnşa (P)</button>
+  <button class="btn btn-card btn-sm" onclick="saveStudioProject()">💾 Projeyi Kaydet</button>
+  <button class="btn btn-card btn-sm" onclick="exportStudioJSON()">⬇️ JSON İndir</button>
+  <button class="btn btn-play btn-sm" onclick="openPublishModal()">🚀 Toplulukta Yayınla</button>
+</div>
+
+<!-- Emote Wheel -->
+<div id="emote-wheel" class="hidden">
+  <button class="btn btn-card" onclick="playEmote('wave')">👋 El Salla</button>
+  <button class="btn btn-card" onclick="playEmote('dance')">💃 Dans</button>
+  <button class="btn btn-card" onclick="playEmote('cheer')">🙌 Tezahürat</button>
+  <button class="btn btn-card" onclick="playEmote('sit')">🪑 Otur</button>
+  <button class="btn btn-card" onclick="playEmote('laugh')">😂 Kahkaha</button>
+  <button class="btn btn-card" onclick="playEmote('flip')">🤸 Takla</button>
+  <button class="btn btn-danger" style="grid-column:1/-1" onclick="toggleEmoteWheel()">Kapat</button>
+</div>
+
+<!-- ESC MENU -->
+<div id="esc-modal" class="modal-bg hidden">
+  <div class="modal" style="max-width:560px">
+    <div class="gd-head"><h2 style="font-size:20px;font-weight:900">BEGAME Menü</h2><button class="btn btn-card btn-sm" onclick="toggleEscMenu()">✕</button></div>
+    <div class="tabs-bar" style="padding:6px 18px">
+      <button class="tab-btn active" onclick="setEscTab('players',this)">Oyuncular</button>
+      <button class="tab-btn" onclick="setEscTab('settings',this)">Ayarlar</button>
+      <button class="tab-btn" onclick="setEscTab('help',this)">Yardım</button>
+    </div>
+    <div class="gd-body" id="esc-body"></div>
+    <div style="padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-play" onclick="toggleEscMenu()">Devam Et</button>
+      <button class="btn btn-card" onclick="toggleEscMenu();respawnPlayer(true)">Karakteri Sıfırla</button>
+      <button class="btn btn-danger" onclick="toggleEscMenu();exitGame('home')">Ana Sayfaya Dön</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Touch UI -->
+<div id="touch-ui">
+  <div class="stick-zone" id="stick-zone"><div class="stick-knob" id="stick-knob"></div></div>
+  <div class="touch-right">
+    <div class="flex gap-2">
+      <button class="hud-sq" onclick="toggleEmoteWheel()">😊</button>
+      <button class="hud-sq" onclick="toggleShiftLock()">🎯</button>
+    </div>
+    <button class="t-jump" id="t-jump">ZIPLA</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+"use strict";
+
+/* =====================================================================
+   1. PERSISTENCE & CORE DATA
+   ===================================================================== */
+const SAVE_KEY="begame_7_0_save";
+const DEF_SAVE={
+  name:"BEGAME_Oyuncu",coins:250,xp:0,level:1,playSeconds:0,
+  streak:0,lastClaimDate:"",
+  settings:{quality:"high",sky:"day",sens:1.0,volume:0.8,muted:false,showFps:false,shiftLockDefault:false,mobile:"auto"},
+  avatar:{
+    rig:"R15",scale:1.0,
+    head:"#FACC15",torso:"#3B82F6",armL:"#FACC15",armR:"#FACC15",legL:"#334155",legR:"#334155",
+    face:"smile",shirt:"hoodie",pants:"jeans",hat:"none",glasses:"none",back:"none",trail:"none"
+  },
+  unlocked:{
+    hats:["none","cap","bandana"],glasses:["none","sun"],backs:["none","bag"],trails:["none","star"],
+    perks:[]
+  },
+  favorites:[],recent:[],likes:{},plays:{},
+  bestObbyStage:1,bestObbyTime:null,obbyDeaths:0,
+  tagWins:0,tycoonRebirths:0,tycoonOwned:[],bestRaceTime:null,
+  blocksPlaced:0,badges:[],
+  projects:[],communityMaps:[],
+  notifications:[
+    "BEGAME 7.0 Ultimate'e hoş geldin! Ücretsiz BeCoin kazanmak için Günlük Ödülünü al.",
+    "Yeni: 20 Aşamalı Mega Obby ve Süper Yarış pisti açıldı!"
+  ]
+};
+let S=loadSave();
+function loadSave(){
+  try{
+    const r=localStorage.getItem(SAVE_KEY);if(!r)return clone(DEF_SAVE);
+    const p=JSON.parse(r);
+    return {...clone(DEF_SAVE),...p,
+      settings:{...DEF_SAVE.settings,...(p.settings||{})},
+      avatar:{...DEF_SAVE.avatar,...(p.avatar||{})},
+      unlocked:{...DEF_SAVE.unlocked,...(p.unlocked||{})}
+    };
+  }catch(e){return clone(DEF_SAVE);}
+}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+
+/* Games catalog */
+const GAMES=[
+  {id:"plaza",title:"BEGAME Plaza",cat:"Sosyal",creator:"@BEGAME_Studio",active:1842,visits:48210,likes:97,maxP:20,updated:"Bugün",desc:"Animasyonlu fıskiye, dev dönme dolap, 5 ışıklı oyun portalı, oynanabilir futbol sahası, trambolin bahçesi, günlük sandık ve ekipman kaideleriyle ana sosyal merkez!"},
+  {id:"obby",title:"Mega Obby (20 Aşama)",cat:"Parkur",creator:"@BEGAME_Studio",active:2419,visits:91420,likes:96,maxP:16,updated:"Bugün",desc:"Bulutların üstünde 20 farklı engelli aşama: lav çizgileri, hareketli platformlar, dönen lazerler, buz pisti, truss tırmanma, konveyörler, cam köprü ve sarmal kule!"},
+  {id:"studio",title:"BEGAME Studio",cat:"İnşa",creator:"@BEGAME_Studio",active:964,visits:34110,likes:95,maxP:12,updated:"Bugün",desc:"14+ blok ve prefab, 10 prosedürel malzeme, canlı test modu (P), uçuş modu (F), geri/ileri al, JSON yedekleme ve Keşfet'te topluluk yayınlama!"},
+  {id:"tag",title:"Tag Arena",cat:"Aksiyon",creator:"@BEGAME_Studio",active:1120,visits:52800,likes:94,maxP:14,updated:"Dün",desc:"Çok katlı neon şehir arenasında 6 akıllı AI botla 75 saniyelik ebelemece! Dash atılma, hız küreleri, kalkan ve trambolinlerle zirvede kal."},
+  {id:"tycoon",title:"Mega Tycoon",cat:"Tycoon",creator:"@BEGAME_Studio",active:1532,visits:67900,likes:98,maxP:8,updated:"Bugün",desc:"18+ yükseltmeli dev fabrika imparatorluğu! Dropper → Konveyör → Lazer Geliştirici zinciri, sürülebilir spor araç, otomatik toplayıcı ve Rebirth çarpanı."},
+  {id:"race",title:"Süper Yarış",cat:"Yarış",creator:"@BEGAME_Studio",active:874,visits:29540,likes:95,maxP:10,updated:"2 gün önce",desc:"Gökyüzü blok pistinde 3 turluk nefes kesen yarış! Hız okları, zıplama rampaları, 4 rekabetçi AI yarışçı ve zafer podyumu."}
+];
+
+const SHOP_PERKS={
+  plaza:[{id:"plaza_boom",name:"Konfeti Topu+",price:120,desc:"Plaza'da daha büyük konfeti patlamaları."}],
+  obby:[{id:"obby_rainbow",name:"Obby Gökkuşağı İzi",price:150,desc:"Parkurda parlak gökkuşağı izi bırak."}],
+  studio:[{id:"st_gold",name:"Altın Blok Paketi",price:180,desc:"Ekstra parlak tasarım blokları."}],
+  tag:[{id:"tag_cape",name:"Neon Pelerin",price:160,desc:"Arenada dikkat çeken stil."}],
+  tycoon:[{id:"ty_boost",name:"Oto-Satış x2",price:220,desc:"Tycoon gelir çarpanına bonus."}],
+  race:[{id:"rc_turbo",name:"Turbo Çizgi",price:140,desc:"Yarışta ekstra hız görseli."}]
+};
+
+const FRIENDS=[
+  {name:"Beray",mode:"plaza",modeLbl:"BEGAME Plaza",color:"#EC4899",hair:"#3B82F6",status:"Oyunda"},
+  {name:"Eren_TR",mode:"obby",modeLbl:"Mega Obby",color:"#3B82F6",hair:"#1E293B",status:"Oyunda"},
+  {name:"Zeynep_Build",mode:"studio",modeLbl:"BEGAME Studio",color:"#10B981",hair:"#92400E",status:"Oyunda"},
+  {name:"MertObby",mode:"obby",modeLbl:"Mega Obby",color:"#F97316",hair:"#0F172A",status:"Oyunda"},
+  {name:"Defne_Art",mode:"plaza",modeLbl:"BEGAME Plaza",color:"#A855F7",hair:"#7C2D12",status:"Oyunda"},
+  {name:"Kaan_Pro",mode:"tag",modeLbl:"Tag Arena",color:"#EF4444",hair:"#1E293B",status:"Oyunda"},
+  {name:"Selin_3D",mode:"race",modeLbl:"Süper Yarış",color:"#06B6D4",hair:"#451A03",status:"Oyunda"},
+  {name:"ArdaTycoon",mode:"tycoon",modeLbl:"Mega Tycoon",color:"#FACC15",hair:"#334155",status:"Oyunda"}
+];
+
+const BADGES=[
+  {id:"welcome",ico:"🏠",name:"İlk Adım",desc:"BEGAME Plaza'yı ziyaret et.",goal:1,prog:()=>S.plays.plaza?1:0},
+  {id:"obby5",ico:"🏃",name:"Parkurcu",desc:"Mega Obby'de 5. aşamaya ulaş.",goal:5,prog:()=>Math.min(5,S.bestObbyStage)},
+  {id:"obby20",ico:"🏆",name:"Obby Efsanesi",desc:"20 aşamalı Mega Obby'yi bitir.",goal:20,prog:()=>Math.min(20,S.bestObbyStage)},
+  {id:"builder",ico:"🧱",name:"Mimar",desc:"Studio'da 25 blok yerleştir.",goal:25,prog:()=>Math.min(25,S.blocksPlaced)},
+  {id:"publisher",ico:"🚀",name:"Yayıncı",desc:"Keşfet'te bir harita yayınla.",goal:1,prog:()=>Math.min(1,S.communityMaps.length)},
+  {id:"tagger",ico:"⚡",name:"Avcı",desc:"Tag Arena'da bir tur kazan.",goal:1,prog:()=>Math.min(1,S.tagWins)},
+  {id:"tycoon",ico:"🏭",name:"Patron",desc:"Tycoon'da 10 yükseltme al.",goal:10,prog:()=>Math.min(10,S.tycoonOwned.length)},
+  {id:"racer",ico:"🏎️",name:"Şampiyon Pilot",desc:"Süper Yarış'ı tamamla.",goal:1,prog:()=>S.bestRaceTime?1:0},
+  {id:"rich",ico:"🪙",name:"Zengin",desc:"1.000 BeCoin'e ulaş.",goal:1000,prog:()=>Math.min(1000,S.coins)},
+  {id:"stylist",ico:"👑",name:"Stil İkonu",desc:"Avatarını özelleştir ve yeni aksesuar aç.",goal:1,prog:()=>(S.unlocked.hats.length>3||S.unlocked.backs.length>2)?1:0}
+];
+
+function checkBadges(){
+  BADGES.forEach(b=>{
+    if(!S.badges.includes(b.id)&&b.prog()>=b.goal){
+      S.badges.push(b.id);
+      toast(`🏅 Rozet Kazanıldı: ${b.name}!`,"#00B06F");
+      S.notifications.unshift(`Yeni rozet kazandın: ${b.name}`);
+      sfx.chord();save();
+    }
+  });
+}
+function addReward(coins,xp=0,fx=null,fy=null){
+  if(coins>0)S.coins+=Math.round(coins);
+  if(xp>0){
+    S.xp+=xp;
+    while(S.xp>=S.level*100){S.xp-=S.level*100;S.level++;toast(`⭐ Seviye ${S.level}!`,"#3B82F6");sfx.victory();}
+  }
+  save();updateTopHUD();checkBadges();
+  if(fx!==null&&fy!==null&&coins>0)spawnFloat(`+${Math.round(coins)} 🪙`,fx,fy);
+}
+
+/* =====================================================================
+   2. WEB AUDIO API SYNTHESIZER
+   ===================================================================== */
+let AC=null;
+function audio(){
+  if(S.settings.muted)return null;
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}
+  if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});
+  return AC;
+}
+function tone(f,d=.08,t="sine",v=.1,f2=null){
+  const ctx=audio();if(!ctx)return;
+  const vol=v*(S.settings.volume??0.8);if(vol<=0.001)return;
+  const n=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=t;o.frequency.setValueAtTime(f,n);
+  if(f2!==null)o.frequency.exponentialRampToValueAtTime(Math.max(40,f2),n+d);
+  g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(0.001,n+d);
+  o.connect(g);g.connect(ctx.destination);o.start(n);o.stop(n+d+0.02);
+}
+const sfx={
+  click:()=>tone(560,.05,"triangle",.06,700),
+  jump:()=>tone(240,.14,"sine",.09,540),
+  step:(m="plastic")=>{
+    if(m==="grass")tone(95+Math.random()*20,.04,"triangle",.03,60);
+    else if(m==="wood")tone(160+Math.random()*20,.045,"square",.025,90);
+    else if(m==="ice")tone(920+Math.random()*120,.03,"sine",.02,1200);
+    else if(m==="metal")tone(340,.05,"square",.025,210);
+    else tone(135+Math.random()*25,.035,"triangle",.03,80);
+  },
+  boing:()=>tone(170,.24,"sawtooth",.09,780),
+  coin:()=>{tone(880,.08,"sine",.08);setTimeout(()=>tone(1320,.14,"sine",.07),55);},
+  buy:()=>{tone(660,.07,"triangle",.08);setTimeout(()=>tone(990,.13,"triangle",.07),55);setTimeout(()=>tone(1320,.14,"sine",.06),110);},
+  oof:()=>{tone(210,.14,"sawtooth",.11,90);setTimeout(()=>tone(120,.16,"triangle",.09,60),60);},
+  zap:()=>tone(980,.18,"sawtooth",.08,160),
+  tag:()=>{tone(220,.1,"sawtooth",.09,140);setTimeout(()=>tone(460,.15,"triangle",.08),65);},
+  beep:()=>tone(520,.12,"square",.07),
+  go:()=>tone(880,.28,"triangle",.1,1100),
+  place:()=>tone(340,.06,"square",.05,460),
+  del:()=>tone(260,.07,"triangle",.06,110),
+  chord:()=>[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.16,"triangle",.08),i*70)),
+  victory:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.24,"triangle",.09),i*100))
+};
+
+/* =====================================================================
+   3. PROCEDURAL CANVAS TEXTURE & SVG ARTWORK FACTORY
+   ===================================================================== */
+const TEX_CACHE={};
+function makeTex(key,fn,rx=1,ry=1){
+  const k=`${key}_${rx}_${ry}`;if(TEX_CACHE[k])return TEX_CACHE[k];
+  const c=document.createElement("canvas");c.width=128;c.height=128;
+  fn(c.getContext("2d"),128,128);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
+  TEX_CACHE[k]=t;return t;
+}
+function getMatTex(mat,col="#64748B",rx=1,ry=1){
+  return makeTex(`${mat}_${col}`,(x,w,h)=>{
+    x.fillStyle=col;x.fillRect(0,0,w,h);
+    if(mat==="plastic"){
+      x.strokeStyle="rgba(0,0,0,.12)";x.lineWidth=2;x.strokeRect(1,1,w-2,h-2);
+      for(let y=16;y<h;y+=32)for(let z=16;z<w;z+=32){
+        x.fillStyle="rgba(255,255,255,.16)";x.beginPath();x.arc(z,y,10,0,Math.PI*2);x.fill();
+        x.strokeStyle="rgba(0,0,0,.18)";x.lineWidth=2;x.stroke();
+        x.fillStyle="rgba(255,255,255,.18)";x.beginPath();x.arc(z-3,y-3,3,0,Math.PI*2);x.fill();
+      }
+    }else if(mat==="grass"){
+      for(let i=0;i<180;i++){x.fillStyle=i%2?"rgba(255,255,255,.1)":"rgba(0,0,0,.12)";x.fillRect(Math.random()*w,Math.random()*h,5,8);}
+    }else if(mat==="wood"){
+      x.fillStyle="rgba(0,0,0,.16)";for(let y=0;y<h;y+=24)x.fillRect(0,y,w,3);
+      x.strokeStyle="rgba(255,255,255,.08)";for(let i=0;i<14;i++){x.beginPath();x.moveTo(0,i*9);x.bezierCurveTo(40,i*9+5,90,i*9-5,w,i*9+2);x.stroke();}
+    }else if(mat==="brick"){
+      x.strokeStyle="rgba(0,0,0,.35)";x.lineWidth=4;
+      for(let y=0;y<h;y+=32){x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();const o=(y/32)%2?32:0;for(let z=o;z<w;z+=64){x.beginPath();x.moveTo(z,y);x.lineTo(z,y+32);x.stroke();}}
+    }else if(mat==="marble"){
+      x.strokeStyle="rgba(255,255,255,.28)";x.lineWidth=2;
+      for(let i=0;i<10;i++){x.beginPath();x.moveTo(Math.random()*w,0);x.bezierCurveTo(Math.random()*w,40,Math.random()*w,88,Math.random()*w,h);x.stroke();}
+    }else if(mat==="metal"){
+      x.strokeStyle="rgba(255,255,255,.18)";x.lineWidth=3;
+      for(let y=16;y<h;y+=32)for(let z=16;z<w;z+=32){x.beginPath();x.moveTo(z-6,y-6);x.lineTo(z+6,y+6);x.stroke();}
+    }else if(mat==="neon"){
+      x.strokeStyle="rgba(255,255,255,.6)";x.lineWidth=5;x.strokeRect(4,4,w-8,h-8);
+      x.lineWidth=2;for(let i=32;i<w;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke();}
+    }else if(mat==="lava"){
+      for(let i=0;i<22;i++){x.fillStyle=i%2?"#FDE047":"#F97316";x.beginPath();x.arc(Math.random()*w,Math.random()*h,8+Math.random()*14,0,Math.PI*2);x.fill();}
+    }else if(mat==="conveyor"){
+      x.fillStyle="rgba(255,255,255,.26)";
+      for(let z=0;z<w;z+=42){x.beginPath();x.moveTo(z,20);x.lineTo(z+20,64);x.lineTo(z,108);x.lineTo(z+12,108);x.lineTo(z+32,64);x.lineTo(z+12,20);x.closePath();x.fill();}
+    }else if(mat==="checker"){
+      for(let y=0;y<h;y+=32)for(let z=0;z<w;z+=32){x.fillStyle=((z/32+y/32)%2)?"#111827":"#F8FAFC";x.fillRect(z,y,32,32);}
+    }else if(mat==="ice"){
+      x.strokeStyle="rgba(255,255,255,.55)";x.lineWidth=4;x.beginPath();x.moveTo(10,118);x.lineTo(68,14);x.stroke();x.beginPath();x.moveTo(58,118);x.lineTo(116,22);x.stroke();
+    }else if(mat==="sand"||mat==="dirt"){
+      for(let i=0;i<160;i++){x.fillStyle=i%2?"rgba(0,0,0,.09)":"rgba(255,255,255,.1)";x.fillRect(Math.random()*w,Math.random()*h,4,4);}
+    }else if(mat==="stone"){
+      for(let i=0;i<24;i++){x.strokeStyle="rgba(0,0,0,.22)";x.strokeRect(Math.random()*w,Math.random()*h,26,20);}
+    }
+  },rx,ry);
+}
+function faceTex(face,skin){
+  const c=document.createElement("canvas");c.width=128;c.height=128;const x=c.getContext("2d");
+  x.fillStyle=skin;x.fillRect(0,0,128,128);x.fillStyle="#0F172A";x.strokeStyle="#0F172A";x.lineWidth=6;x.lineCap="round";
+  if(face==="cool"){x.fillRect(20,42,36,22);x.fillRect(72,42,36,22);x.fillRect(56,48,16,6);x.fillStyle="#38BDF8";x.fillRect(24,46,10,6);x.fillRect(76,46,10,6);x.beginPath();x.moveTo(42,88);x.quadraticCurveTo(64,96,86,82);x.stroke();}
+  else if(face==="wow"){x.beginPath();x.arc(40,48,9,0,7);x.arc(88,48,9,0,7);x.fill();x.beginPath();x.arc(64,86,13,0,7);x.stroke();}
+  else if(face==="hero"){x.beginPath();x.moveTo(28,42);x.lineTo(50,50);x.moveTo(100,42);x.lineTo(78,50);x.stroke();x.beginPath();x.arc(42,56,7,0,7);x.arc(86,56,7,0,7);x.fill();x.beginPath();x.moveTo(38,86);x.quadraticCurveTo(64,102,92,80);x.stroke();}
+  else if(face==="wink"){x.beginPath();x.arc(42,50,8,0,7);x.fill();x.beginPath();x.moveTo(76,50);x.lineTo(98,48);x.stroke();x.beginPath();x.arc(64,72,22,.15*Math.PI,.85*Math.PI);x.stroke();}
+  else if(face==="cat"){x.beginPath();x.arc(42,50,7,0,7);x.arc(86,50,7,0,7);x.fill();x.beginPath();x.moveTo(46,78);x.quadraticCurveTo(56,90,64,78);x.quadraticCurveTo(72,90,82,78);x.stroke();}
+  else if(face==="cyber"){x.fillStyle="#0EA5E9";x.fillRect(16,40,96,24);x.fillStyle="#BAE6FD";x.fillRect(22,44,44,6);x.beginPath();x.moveTo(44,86);x.lineTo(84,86);x.stroke();}
+  else if(face==="anime"){x.beginPath();x.arc(40,52,12,0,7);x.arc(88,52,12,0,7);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(36,48,4,0,7);x.arc(84,48,4,0,7);x.fill();x.beginPath();x.arc(64,76,18,.15*Math.PI,.85*Math.PI);x.stroke();}
+  else if(face==="sleepy"){x.beginPath();x.moveTo(28,52);x.lineTo(52,52);x.moveTo(76,52);x.lineTo(100,52);x.stroke();x.beginPath();x.arc(64,84,8,0,7);x.stroke();}
+  else{x.beginPath();x.arc(42,48,8,0,7);x.arc(86,48,8,0,7);x.fill();x.beginPath();x.arc(64,72,24,.2*Math.PI,.8*Math.PI);x.stroke();}
+  return new THREE.CanvasTexture(c);
+}
+function shirtTex(style,base){
+  const c=document.createElement("canvas");c.width=128;c.height=128;const x=c.getContext("2d");
+  x.fillStyle=base;x.fillRect(0,0,128,128);
+  if(style==="hoodie"){x.fillStyle="rgba(0,0,0,.22)";x.fillRect(0,92,128,36);x.fillStyle="#fff";x.fillRect(52,0,4,38);x.fillRect(72,0,4,38);}
+  else if(style==="suit"){x.fillStyle="#111827";x.fillRect(0,0,128,128);x.fillStyle="#fff";x.beginPath();x.moveTo(40,0);x.lineTo(88,0);x.lineTo(64,58);x.closePath();x.fill();x.fillStyle="#EF4444";x.fillRect(60,12,8,48);}
+  else if(style==="esport"){x.fillStyle="#111827";x.fillRect(0,0,128,128);x.fillStyle=base;x.beginPath();x.moveTo(0,22);x.lineTo(128,62);x.lineTo(128,100);x.lineTo(0,60);x.closePath();x.fill();x.fillStyle="#fff";x.font="900 22px sans-serif";x.fillText("BG",48,88);}
+  else if(style==="varsity"){x.fillStyle=base;x.fillRect(0,0,128,128);x.fillStyle="#fff";x.fillRect(58,0,12,128);x.fillRect(0,114,128,14);}
+  else if(style==="astro"){x.fillStyle="#E2E8F0";x.fillRect(0,0,128,128);x.fillStyle="#0F172A";x.fillRect(36,26,56,36);x.fillStyle="#38BDF8";x.fillRect(42,32,18,12);x.fillStyle="#EF4444";x.fillRect(68,32,16,8);}
+  else if(style==="plaid"){x.fillStyle=base;x.fillRect(0,0,128,128);x.fillStyle="rgba(0,0,0,.22)";for(let i=0;i<128;i+=32){x.fillRect(i,0,12,128);x.fillRect(0,i,128,12);}}
+  else if(style==="neon"){x.fillStyle="#0F172A";x.fillRect(0,0,128,128);x.strokeStyle="#00E5FF";x.lineWidth=6;x.strokeRect(14,14,100,100);x.strokeStyle="#F43F5E";x.beginPath();x.moveTo(32,64);x.lineTo(96,64);x.stroke();}
+  else if(style==="armor"){x.fillStyle="#334155";x.fillRect(0,0,128,128);x.fillStyle="#94A3B8";x.fillRect(14,16,100,38);x.fillRect(22,62,84,46);}
+  else if(style==="striped"){for(let y=0;y<128;y+=16){x.fillStyle=(y/16)%2?"#fff":base;x.fillRect(0,y,128,16);}}
+  return new THREE.CanvasTexture(c);
+}
+function portraitSVG(bg,hair,skin="#FACC15"){
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="#1E293B"/><rect x="14" y="42" width="36" height="24" rx="8" fill="${bg}"/><rect x="19" y="14" width="26" height="26" rx="7" fill="${skin}"/><rect x="17" y="10" width="30" height="12" rx="5" fill="${hair}"/><circle cx="26" cy="28" r="2.8" fill="#0F172A"/><circle cx="38" cy="28" r="2.8" fill="#0F172A"/><path d="M26 34q6 5 12 0" stroke="#0F172A" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`;
+}
+function gameArtSVG(id){
+  const W=320,H=180;
+  if(id==="plaza")return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284C7"/><stop offset="100%" stop-color="#7DD3FC"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#pa)"/><rect y="128" width="${W}" height="52" fill="#22C55E"/><rect x="85" y="120" width="150" height="26" rx="6" fill="#E2E8F0"/><circle cx="160" cy="84" r="24" fill="#38BDF8" opacity=".6"/><polygon points="160,34 176,68 144,68" fill="#A855F7"/><circle cx="62" cy="86" r="24" fill="none" stroke="#F5C542" stroke-width="5"/><circle cx="258" cy="96" r="18" fill="#10B981"/><rect x="252" y="112" width="12" height="20" fill="#78350F"/><circle cx="290" cy="30" r="18" fill="#FDE047"/></svg>`;
+  if(id==="obby")return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="oa" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#EC4899"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#oa)"/><rect x="26" y="126" width="54" height="16" rx="4" fill="#22C55E"/><rect x="96" y="102" width="44" height="14" rx="4" fill="#38BDF8"/><rect x="156" y="76" width="44" height="14" rx="4" fill="#FACC15"/><rect x="218" y="48" width="66" height="18" rx="4" fill="#F8FAFC"/><circle cx="251" cy="32" r="11" fill="#FACC15"/><circle cx="52" cy="38" r="22" fill="rgba(255,255,255,.2)"/></svg>`;
+  if(id==="studio")return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#0F172A"/><g stroke="#1E293B" stroke-width="2"><path d="M0 120h320M0 150h320M60 90v90M120 90v90M180 90v90M240 90v90"/></g><rect x="70" y="74" width="56" height="56" rx="6" fill="#3B82F6"/><rect x="134" y="46" width="56" height="84" rx="6" fill="#10B981"/><rect x="198" y="90" width="56" height="40" rx="6" fill="#F59E0B"/><circle cx="98" cy="54" r="12" fill="#EC4899"/></svg>`;
+  if(id==="tag")return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#1E1B4B"/><rect x="20" y="88" width="64" height="92" fill="#312E81"/><rect x="236" y="64" width="64" height="116" fill="#312E81"/><rect x="96" y="122" width="128" height="14" fill="#F43F5E"/><circle cx="160" cy="70" r="26" fill="none" stroke="#F97316" stroke-width="6"/><text x="160" y="78" fill="#fff" font-size="22" font-weight="900" text-anchor="middle">EBE</text></svg>`;
+  if(id==="tycoon")return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#14532D"/><rect x="34" y="114" width="252" height="24" rx="4" fill="#1F2937"/><rect x="64" y="54" width="44" height="44" rx="4" fill="#3B82F6"/><rect x="134" y="86" width="26" height="26" rx="4" fill="#FACC15"/><rect x="184" y="86" width="26" height="26" rx="4" fill="#38BDF8"/><rect x="242" y="72" width="38" height="66" rx="4" fill="#10B981"/><text x="160" y="38" fill="#FACC15" font-size="24" font-weight="900" text-anchor="middle">+$$$</text></svg>`;
+  if(id==="race")return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#0C4A6E"/><path d="M40 180 L110 60 L210 60 L280 180 Z" fill="#334155"/><path d="M160 60 L160 180" stroke="#FACC15" stroke-width="5" stroke-dasharray="12 10"/><rect x="122" y="116" width="34" height="18" rx="4" fill="#EF4444"/><rect x="168" y="96" width="34" height="18" rx="4" fill="#00B06F"/><polygon points="108,58 212,58 212,48 108,48" fill="#F8FAFC"/></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#4C1D95"/><rect x="52" y="72" width="60" height="60" rx="8" fill="#38BDF8"/><rect x="130" y="52" width="60" height="80" rx="8" fill="#10B981"/><rect x="208" y="84" width="60" height="48" rx="8" fill="#F5C542"/></svg>`;
+}
+function spriteLabel(text,bg="rgba(15,17,21,.84)",fg="#fff",sc=1){
+  const c=document.createElement("canvas"),x=c.getContext("2d");
+  x.font="800 26px sans-serif";const tw=Math.min(460,Math.max(120,x.measureText(text).width+40));
+  c.width=tw;c.height=54;x.fillStyle=bg;x.strokeStyle="rgba(255,255,255,.28)";x.lineWidth=3;
+  x.beginPath();x.roundRect?x.roundRect(4,4,tw-8,46,14):x.rect(4,4,tw-8,46);x.fill();x.stroke();
+  x.fillStyle=fg;x.textAlign="center";x.textBaseline="middle";x.fillText(text,tw/2,28);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  s.scale.set((tw/110)*sc,(54/110)*sc,1);return s;
+}
+
+/* =====================================================================
+   4. PLATFORM UI HELPERS & NAVIGATION
+   ===================================================================== */
+function toast(msg,col="#3B82F6"){
+  const el=document.createElement("div");el.className="toast";el.style.borderColor=col;el.textContent=msg;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(()=>{el.style.opacity="0";el.style.transform="translateY(-8px)";setTimeout(()=>el.remove(),250);},2400);
+}
+function spawnFloat(txt,x,y,col="#F5C542"){
+  const el=document.createElement("div");el.className="flt";el.textContent=txt;el.style.left=x+"px";el.style.top=y+"px";el.style.color=col;
+  document.getElementById("floats").appendChild(el);setTimeout(()=>el.remove(),1000);
+}
+function showModal(id){document.getElementById(id).classList.remove("hidden");}
+function hideModal(id){document.getElementById(id).classList.add("hidden");}
+function toggleNotifs(){
+  const p=document.getElementById("notif-pop");p.classList.toggle("hidden");
+  document.getElementById("notif-dot").classList.add("hidden");
+  document.getElementById("notif-list").innerHTML=S.notifications.slice(0,8).map(n=>`<div class="notif-item">${n}</div>`).join("");
+}
+function updateTopHUD(){
+  document.getElementById("top-coin-pill").textContent=`🪙 ${S.coins}`;
+  document.getElementById("hud-coin").textContent=`🪙 ${S.coins}`;
+  document.getElementById("top-username").textContent=S.name;
+  document.getElementById("top-mini-av").innerHTML=portraitSVG(S.avatar.torso,"#1E293B",S.avatar.head);
+  const avc=document.getElementById("av-coin-pill");if(avc)avc.textContent=`🪙 ${S.coins}`;
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById("top-daily-btn").style.opacity=S.lastClaimDate===today?.55:1;
+}
+function nav(page){
+  sfx.click();
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+  document.getElementById("page-"+page).classList.remove("hidden");
+  document.getElementById("notif-pop").classList.add("hidden");
+  if(page==="home")renderHome();
+  else if(page==="discover")renderDiscover();
+  else if(page==="avatar"){renderAvatarTab();setTimeout(resizeAvVP,40);}
+  else if(page==="studio")renderStudioHub();
+  else if(page==="community")renderCommunity("all");
+  else if(page==="profile")renderProfile();
+  else if(page==="settings")syncSettingsUI();
+}
+document.getElementById("btn-rail-toggle").onclick=()=>{document.getElementById("rail").classList.toggle("collapsed");};
+
+function onGlobalSearch(q){
+  if(q.trim().length>0){nav("discover");}else renderDiscover();
+}
+
+/* Home */
+function allGames(){
+  const comm=S.communityMaps.map(m=>({
+    id:"comm:"+m.id,rawId:m.id,title:m.title,cat:m.cat||"Topluluk",creator:"@"+S.name,
+    active:Math.floor(10+Math.random()*40),visits:m.visits||1,likes:99,maxP:12,updated:"Yeni",
+    desc:m.desc||"BEGAME Studio ile topluluk tarafından oluşturuldu.",isComm:true,blocks:m.blocks
+  }));
+  return [...GAMES,...comm];
+}
+function gameCardHTML(g){
+  const pct=S.likes[g.id]?Math.min(100,g.likes+(S.likes[g.id]>0?1:-2)):g.likes;
+  return `<div class="g-card" onclick="openGameDetail('${g.id}')">
+    <div class="g-thumb">
+      ${gameArtSVG(g.id)}
+      <div class="g-badge-live"><i></i>${g.active.toLocaleString("tr-TR")}</div>
+      <div class="g-hover-play"><span class="btn btn-play">▶ OYNA</span></div>
+    </div>
+    <div class="g-body">
+      <div class="g-title">${g.title}</div>
+      <div class="g-meta"><span>${g.cat}</span><span class="g-like">👍 %${pct}</span></div>
+    </div>
+  </div>`;
+}
+function renderHome(){
+  document.getElementById("home-greet").textContent=`Tekrar hoş geldin, ${S.name}!`;
+  const today=new Date().toISOString().slice(0,10);
+  const claimed=S.lastClaimDate===today;
+  document.getElementById("streak-lbl").textContent=`Gün ${Math.min(7,S.streak+(claimed?0:1))}/7`;
+  document.getElementById("claim-daily-btn").disabled=claimed;
+  document.getElementById("claim-daily-btn").textContent=claimed?"Bugünkü Ödül Alındı ✓":`+${50+(S.streak%7)*25} BeCoin Al`;
+  const sd=document.getElementById("streak-days");sd.innerHTML="";
+  for(let i=0;i<7;i++){
+    const cls=i<S.streak?"done":(i===S.streak&&!claimed?"today":"");
+    sd.innerHTML+=`<div class="s-day ${cls}">G${i+1}<br>🪙${50+i*25}</div>`;
+  }
+  document.getElementById("home-friends-row").innerHTML=FRIENDS.map(f=>`
+    <div class="friend-chip">
+      <div class="f-av">${portraitSVG(f.color,f.hair)}<span class="f-dot"></span></div>
+      <div class="f-name">${f.name}</div>
+      <div class="f-mode">${f.modeLbl}</div>
+      <button class="btn btn-play btn-sm" style="width:100%" onclick="launchGame('${f.mode}')">Katıl</button>
+    </div>`).join("");
+  const all=allGames();
+  const cont=S.recent.map(id=>all.find(g=>g.id===id)).filter(Boolean).slice(0,4);
+  document.getElementById("home-continue-wrap").classList.toggle("hidden",cont.length===0);
+  document.getElementById("home-continue-grid").innerHTML=cont.map(gameCardHTML).join("");
+  document.getElementById("home-rec-grid").innerHTML=all.slice(0,6).map(gameCardHTML).join("");
+  const favs=S.favorites.map(id=>all.find(g=>g.id===id)).filter(Boolean);
+  document.getElementById("home-fav-wrap").classList.toggle("hidden",favs.length===0);
+  document.getElementById("home-fav-grid").innerHTML=favs.map(gameCardHTML).join("");
+}
+function claimDaily(){
+  const today=new Date().toISOString().slice(0,10);if(S.lastClaimDate===today)return;
+  const r=50+(S.streak%7)*25;S.lastClaimDate=today;S.streak=(S.streak+1)%7;
+  addReward(r,20);sfx.victory();toast(`🎁 Günlük ödül: +${r} BeCoin!`,"#00B06F");renderHome();
+}
+
+/* Discover */
+let discCat="Tümü";
+const CATS=["Tümü","Sosyal","Parkur","İnşa","Aksiyon","Tycoon","Yarış","Topluluk"];
+function renderDiscover(){
+  document.getElementById("disc-cats").innerHTML=CATS.map(c=>`<button class="chip ${discCat===c?"active":""}" onclick="discCat='${c}';renderDiscover()">${c}</button>`).join("");
+  const q=(document.getElementById("global-search").value||"").toLowerCase().trim();
+  const sort=document.getElementById("disc-sort").value;
+  let list=allGames().filter(g=>(discCat==="Tümü"||g.cat===discCat)&&(!q||g.title.toLowerCase().includes(q)||g.desc.toLowerCase().includes(q)));
+  if(sort==="popular")list.sort((a,b)=>b.active-a.active);
+  else if(sort==="liked")list.sort((a,b)=>b.likes-a.likes);
+  else list.reverse();
+  document.getElementById("disc-grid").innerHTML=list.length?list.map(gameCardHTML).join(""):`<div class="panel" style="grid-column:1/-1;text-align:center;color:var(--muted)">Sonuç bulunamadı.</div>`;
+}
+
+/* Game Detail Modal */
+let curGdId=null,curGdTab="about";
+function openGameDetail(id){
+  sfx.click();curGdId=id;curGdTab="about";
+  const g=allGames().find(x=>x.id===id);if(!g)return;
+  document.getElementById("gd-art").innerHTML=gameArtSVG(g.id);
+  document.getElementById("gd-title").textContent=g.title;
+  document.getElementById("gd-creator").textContent=g.creator;
+  document.getElementById("gd-fav-btn").textContent=S.favorites.includes(id)?"★ Favori":"☆ Favori";
+  document.getElementById("gd-like-pct").textContent=`%${g.likes}`;
+  document.getElementById("gd-play-btn").onclick=()=>{hideModal("gd-modal");launchGame(id);};
+  document.querySelectorAll("#gd-modal .tab-btn").forEach((b,i)=>b.classList.toggle("active",i===0));
+  renderGdBody();showModal("gd-modal");
+}
+function setGdTab(t,btn){
+  curGdTab=t;document.querySelectorAll("#gd-modal .tab-btn").forEach(b=>b.classList.remove("active"));if(btn)btn.classList.add("active");renderGdBody();
+}
+function toggleFavCurrent(){
+  if(!curGdId)return;const i=S.favorites.indexOf(curGdId);
+  if(i>=0)S.favorites.splice(i,1);else S.favorites.push(curGdId);
+  save();document.getElementById("gd-fav-btn").textContent=S.favorites.includes(curGdId)?"★ Favori":"☆ Favori";sfx.click();
+}
+function voteCurrent(v){if(!curGdId)return;S.likes[curGdId]=v;save();sfx.click();toast(v>0?"Beğendin! 👍":"Geri bildirim alındı.");}
+function renderGdBody(){
+  const g=allGames().find(x=>x.id===curGdId);if(!g)return;
+  const el=document.getElementById("gd-body");
+  if(curGdTab==="about"){
+    el.innerHTML=`<p style="line-height:1.6;color:#E5E7EB">${g.desc}</p>
+      <div class="stats-4">
+        <div class="stat-tile"><div class="stat-k">Aktif</div><div class="stat-v" style="color:var(--emerald)">${g.active.toLocaleString("tr-TR")}</div></div>
+        <div class="stat-tile"><div class="stat-k">Ziyaret</div><div class="stat-v">${g.visits.toLocaleString("tr-TR")}</div></div>
+        <div class="stat-tile"><div class="stat-k">Maks. Oyuncu</div><div class="stat-v">${g.maxP}</div></div>
+        <div class="stat-tile"><div class="stat-k">Güncelleme</div><div class="stat-v" style="font-size:17px">${g.updated}</div></div>
+      </div>`;
+  }else if(curGdTab==="servers"){
+    el.innerHTML=[
+      {n:"TR-İstanbul #1",o:g.maxP-2,m:g.maxP,p:18},{n:"TR-İstanbul #2",o:Math.max(3,g.maxP-5),m:g.maxP,p:22},{n:"EU-Merkez #3",o:Math.max(2,g.maxP-7),m:g.maxP,p:49}
+    ].map(r=>`<div class="server-row"><div><b>${r.n}</b><div style="font-size:11.5px;color:var(--muted)">${r.o}/${r.m} Oyuncu • ${r.p} ms</div></div><button class="btn btn-play btn-sm" onclick="hideModal('gd-modal');launchGame('${g.id}')">Katıl</button></div>`).join("");
+  }else if(curGdTab==="lb"){
+    el.innerHTML=FRIENDS.slice(0,5).map((f,i)=>`<div class="server-row"><div><b>#${i+1} ${f.name}</b></div><span style="color:var(--gold);font-weight:800">${(5-i)*340} puan</span></div>`).join("");
+  }else{
+    const list=SHOP_PERKS[g.id]||SHOP_PERKS.plaza;
+    el.innerHTML=list.map(p=>{
+      const own=S.unlocked.perks.includes(p.id);
+      return `<div class="server-row"><div><b>${p.name}</b><div style="font-size:11.5px;color:var(--muted)">${p.desc}</div></div>
+        <button class="btn ${own?"btn-card":"btn-play"} btn-sm" ${own?"disabled":""} onclick="buyPerk('${p.id}',${p.price})">${own?"Sahip Olundu":"🪙 "+p.price}</button></div>`;
+    }).join("");
+  }
+}
+function buyPerk(id,price){
+  if(S.coins<price){toast("Yetersiz BeCoin!","#EF4444");return;}
+  S.coins-=price;S.unlocked.perks.push(id);save();sfx.buy();updateTopHUD();renderGdBody();toast("Ücretsiz oyun içi özellik açıldı!","#00B06F");
+}
+
+/* =====================================================================
+   5. AVATAR 3D EDITOR & RIG BUILDER (R6 & R15)
+   ===================================================================== */
+const SWATCHES=["#FACC15","#F87171","#3B82F6","#10B981","#A855F7","#FB923C","#F8FAFC","#334155","#EC4899","#06B6D4","#84CC16","#111827"];
+const AV_PRESETS=[
+  {n:"Klasik Oyuncu",rig:"R15",head:"#FACC15",torso:"#3B82F6",armL:"#FACC15",armR:"#FACC15",legL:"#334155",legR:"#334155",face:"smile",shirt:"hoodie",hat:"none",back:"none"},
+  {n:"Beray Pro",rig:"R15",head:"#FDE68A",torso:"#EC4899",armL:"#A855F7",armR:"#A855F7",legL:"#1E293B",legR:"#1E293B",face:"anime",shirt:"esport",hat:"crown",back:"wings"},
+  {n:"Siber Ninja",rig:"R15",head:"#E2E8F0",torso:"#0F172A",armL:"#1E293B",armR:"#1E293B",legL:"#0F172A",legR:"#0F172A",face:"cyber",shirt:"neon",hat:"bandana",back:"sword"},
+  {n:"Uzay Kâşifi",rig:"R15",head:"#F8FAFC",torso:"#E2E8F0",armL:"#CBD5E1",armR:"#CBD5E1",legL:"#94A3B8",legR:"#94A3B8",face:"hero",shirt:"astro",hat:"astro",back:"jetpack"},
+  {n:"Altın Kral",rig:"R6",head:"#F59E0B",torso:"#FACC15",armL:"#F59E0B",armR:"#F59E0B",legL:"#B45309",legR:"#B45309",face:"cool",shirt:"suit",hat:"crown",back:"cape"},
+  {n:"İnşaatçı",rig:"R6",head:"#FACC15",torso:"#F97316",armL:"#FACC15",armR:"#FACC15",legL:"#334155",legR:"#334155",face:"smile",shirt:"plaid",hat:"helmet",back:"bag"},
+  {n:"Retro Blok",rig:"R6",head:"#FACC15",torso:"#22C55E",armL:"#FACC15",armR:"#FACC15",legL:"#1D4ED8",legR:"#1D4ED8",face:"wink",shirt:"striped",hat:"cap",back:"none"},
+  {n:"Kampçı",rig:"R15",head:"#FDE68A",torso:"#10B981",armL:"#FDE68A",armR:"#FDE68A",legL:"#78350F",legR:"#78350F",face:"cat",shirt:"varsity",hat:"cowboy",back:"bag"}
+];
+const FACES=[{id:"smile",n:"Klasik Gülüş"},{id:"cool",n:"Havalı Gözlük"},{id:"wow",n:"Şaşkın"},{id:"hero",n:"Kahraman"},{id:"wink",n:"Göz Kırpma"},{id:"cat",n:"Kedi Yüzü"},{id:"cyber",n:"Siber Vizör"},{id:"anime",n:"Mutlu Anime"},{id:"sleepy",n:"Uyuşuk"}];
+const SHIRTS=[{id:"hoodie",n:"Hoodie"},{id:"suit",n:"Takım Elbise"},{id:"esport",n:"Espor Forma"},{id:"varsity",n:"Kolej Ceketi"},{id:"astro",n:"Astronot"},{id:"plaid",n:"Ekose"},{id:"neon",n:"Neon Tişört"},{id:"armor",n:"Zırh Yelek"},{id:"striped",n:"Çizgili"},{id:"plain",n:"Sade"}];
+const HATS=[{id:"none",n:"Yok",p:0},{id:"cap",n:"Kep",p:0},{id:"bandana",n:"Ninja Bandı",p:0},{id:"cowboy",n:"Kovboy",p:80},{id:"crown",n:"Altın Taç",p:150},{id:"headphones",n:"Kulaklık",p:100},{id:"astro",n:"Astronot Kaskı",p:180},{id:"helmet",n:"Kask",p:90}];
+const GLASSES=[{id:"none",n:"Yok",p:0},{id:"sun",n:"Güneş Gözlüğü",p:0},{id:"cyber",n:"Siber Gözlük",p:90}];
+const BACKS=[{id:"none",n:"Yok",p:0},{id:"bag",n:"Sırt Çantası",p:0},{id:"wings",n:"Siber Kanat",p:160},{id:"jetpack",n:"Jetpack",p:200},{id:"cape",n:"Pelerin",p:110},{id:"sword",n:"Oyuncak Kılıç",p:120}];
+const TRAILS=[{id:"none",n:"Yok",p:0},{id:"star",n:"Yıldız",p:0},{id:"fire",n:"Alev",p:90},{id:"neon",n:"Neon Mavi",p:100},{id:"rainbow",n:"Gökkuşağı",p:150}];
+
+function buildAvatar(cfg,name=""){
+  const g=new THREE.Group();
+  const hMat=new THREE.MeshStandardMaterial({color:cfg.head,roughness:.45});
+  const fMat=new THREE.MeshStandardMaterial({map:faceTex(cfg.face||"smile",cfg.head),roughness:.4});
+  const tMat=new THREE.MeshStandardMaterial({map:shirtTex(cfg.shirt||"hoodie",cfg.torso),roughness:.5});
+  const aLMat=new THREE.MeshStandardMaterial({color:cfg.armL||cfg.head,roughness:.45});
+  const aRMat=new THREE.MeshStandardMaterial({color:cfg.armR||cfg.head,roughness:.45});
+  const lLMat=new THREE.MeshStandardMaterial({color:cfg.legL||"#334155",roughness:.55});
+  const lRMat=new THREE.MeshStandardMaterial({color:cfg.legR||"#334155",roughness:.55});
+
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.96,.96,.96),[hMat,hMat,hMat,hMat,fMat,hMat]);
+  head.position.y=2.22;head.castShadow=true;
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(1.06,1.12,.56),tMat);
+  torso.position.y=1.16;torso.castShadow=true;
+
+  const isR15=cfg.rig==="R15";
+  const mkLimb=(x,y,mat,w,h)=>{
+    const p=new THREE.Group();p.position.set(x,y,0);
+    if(isR15){
+      const top=new THREE.Mesh(new THREE.BoxGeometry(w,h*.5,w),mat);top.position.y=-h*.25;top.castShadow=true;
+      const bot=new THREE.Mesh(new THREE.BoxGeometry(w*.92,h*.48,w*.92),mat);bot.position.y=-h*.74;bot.castShadow=true;
+      p.add(top,bot);
+    }else{
+      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),mat);m.position.y=-h*.5;m.castShadow=true;p.add(m);
+    }
+    return p;
+  };
+  const armL=mkLimb(-.78,1.66,aLMat,.42,.98);
+  const armR=mkLimb(.78,1.66,aRMat,.42,.98);
+  const legL=mkLimb(-.28,.62,lLMat,.46,.98);
+  const legR=mkLimb(.28,.62,lRMat,.46,.98);
+
+  if(cfg.hat==="cap"){const t=new THREE.Mesh(new THREE.BoxGeometry(1.04,.28,1.04),new THREE.MeshStandardMaterial({color:"#EF4444"}));t.position.y=.52;const b=new THREE.Mesh(new THREE.BoxGeometry(.9,.1,.5),new THREE.MeshStandardMaterial({color:"#B91C1C"}));b.position.set(0,.4,.52);head.add(t,b);}
+  else if(cfg.hat==="crown"){const c=new THREE.Mesh(new THREE.CylinderGeometry(.55,.48,.3,6),new THREE.MeshStandardMaterial({color:"#FACC15",emissive:"#F59E0B",emissiveIntensity:.35,metalness:.7,roughness:.2}));c.position.y=.6;head.add(c);}
+  else if(cfg.hat==="headphones"){const hm=new THREE.MeshStandardMaterial({color:"#38BDF8",emissive:"#0284C7",emissiveIntensity:.3});const e1=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.18,12),hm);e1.rotation.z=Math.PI/2;e1.position.set(-.56,.05,0);const e2=e1.clone();e2.position.x=.56;const arc=new THREE.Mesh(new THREE.BoxGeometry(1.18,.14,.16),hm);arc.position.y=.56;head.add(e1,e2,arc);}
+  else if(cfg.hat==="bandana"){const bd=new THREE.Mesh(new THREE.BoxGeometry(1.04,.22,1.04),new THREE.MeshStandardMaterial({color:"#EF4444"}));bd.position.y=.28;head.add(bd);}
+  else if(cfg.hat==="cowboy"){const br=new THREE.Mesh(new THREE.CylinderGeometry(.82,.82,.1,16),new THREE.MeshStandardMaterial({color:"#78350F"}));br.position.y=.48;const tp=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,.42,12),new THREE.MeshStandardMaterial({color:"#92400E"}));tp.position.y=.72;head.add(br,tp);}
+  else if(cfg.hat==="astro"){const gl=new THREE.Mesh(new THREE.SphereGeometry(.76,14,14),new THREE.MeshStandardMaterial({color:"#BAE6FD",transparent:true,opacity:.42,roughness:.1}));head.add(gl);}
+  else if(cfg.hat==="helmet"){const hl=new THREE.Mesh(new THREE.SphereGeometry(.62,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:"#FACC15"}));hl.position.y=.35;head.add(hl);}
+
+  if(cfg.glasses==="sun"){const gm=new THREE.MeshStandardMaterial({color:"#0F172A"});const gl=new THREE.Mesh(new THREE.BoxGeometry(.82,.2,.14),gm);gl.position.set(0,.08,.5);head.add(gl);}
+  else if(cfg.glasses==="cyber"){const gm=new THREE.MeshStandardMaterial({color:"#00E5FF",emissive:"#00E5FF",emissiveIntensity:.6});const gl=new THREE.Mesh(new THREE.BoxGeometry(.88,.18,.14),gm);gl.position.set(0,.08,.5);head.add(gl);}
+
+  if(cfg.back==="bag"){const bg=new THREE.Mesh(new THREE.BoxGeometry(.78,.82,.36),new THREE.MeshStandardMaterial({color:"#F97316"}));bg.position.set(0,.05,-.44);torso.add(bg);}
+  else if(cfg.back==="wings"){const wm=new THREE.MeshStandardMaterial({color:"#E0F2FE",emissive:"#38BDF8",emissiveIntensity:.35});const w1=new THREE.Mesh(new THREE.BoxGeometry(1.05,.5,.08),wm);w1.position.set(-.82,.25,-.34);w1.rotation.z=.25;const w2=w1.clone();w2.position.x=.82;w2.rotation.z=-.25;torso.add(w1,w2);}
+  else if(cfg.back==="jetpack"){const jm=new THREE.MeshStandardMaterial({color:"#64748B",metalness:.6});const t1=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.88,10),jm);t1.position.set(-.22,.02,-.42);const t2=t1.clone();t2.position.x=.22;torso.add(t1,t2);}
+  else if(cfg.back==="cape"){const cp=new THREE.Mesh(new THREE.BoxGeometry(.96,1.4,.08),new THREE.MeshStandardMaterial({color:"#DC2626"}));cp.position.set(0,-.2,-.35);cp.rotation.x=.14;torso.add(cp);}
+  else if(cfg.back==="sword"){const sw=new THREE.Mesh(new THREE.BoxGeometry(.14,1.6,.08),new THREE.MeshStandardMaterial({color:"#38BDF8",emissive:"#0EA5E9",emissiveIntensity:.4}));sw.position.set(0,.2,-.38);sw.rotation.z=.65;torso.add(sw);}
+
+  g.add(head,torso,armL,armR,legL,legR);
+  const sc=cfg.scale||1;g.scale.set(sc,sc,sc);
+  if(name){const tag=spriteLabel(name,"rgba(15,17,21,.75)","#fff",.68);tag.position.set(0,3.35,0);g.add(tag);g.userData.tag=tag;}
+  g.userData.parts={head,torso,armL,armR,legL,legR};
+  return g;
+}
+
+/* Avatar Editor 3D Viewport */
+let avRen,avScene,avCam,avMesh,avYaw=.35,avZoom=5.8,avDrag=false,avLX=0,avAnim="idle",avTab="presets";
+function initAvVP(){
+  const c=document.getElementById("av-canvas");
+  avScene=new THREE.Scene();
+  avCam=new THREE.PerspectiveCamera(42,1,.1,40);
+  avRen=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});
+  avScene.add(new THREE.HemisphereLight(0xffffff,0x334155,1.0));
+  const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(4,7,6);avScene.add(dl);
+  const rl=new THREE.DirectionalLight(0x38bdf8,.45);rl.position.set(-4,3,-5);avScene.add(rl);
+  const plate=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,.28,28),new THREE.MeshStandardMaterial({color:"#1E293B",emissive:"#00B06F",emissiveIntensity:.14}));
+  plate.position.y=-.14;avScene.add(plate);
+  const gh=new THREE.GridHelper(10,10,0x3b82f6,0x2e333b);gh.position.y=-.28;avScene.add(gh);
+  c.addEventListener("pointerdown",e=>{avDrag=true;avLX=e.clientX;});
+  window.addEventListener("pointermove",e=>{if(!avDrag)return;avYaw+=(e.clientX-avLX)*.012;avLX=e.clientX;});
+  window.addEventListener("pointerup",()=>avDrag=false);
+  c.addEventListener("wheel",e=>{avZoom=Math.max(3.2,Math.min(9.5,avZoom+e.deltaY*.004));},{passive:true});
+  refreshAvMesh();resizeAvVP();loopAvVP();
+}
+function resizeAvVP(){
+  if(!avRen)return;const box=document.getElementById("av-vp");if(!box||!box.clientWidth)return;
+  avRen.setSize(box.clientWidth,box.clientHeight);avCam.aspect=box.clientWidth/box.clientHeight;avCam.updateProjectionMatrix();
+}
+function refreshAvMesh(){if(!avScene)return;if(avMesh)avScene.remove(avMesh);avMesh=buildAvatar(S.avatar,S.name);avScene.add(avMesh);}
+function setAvBackdrop(b){
+  const el=document.getElementById("av-vp");
+  if(b==="grid")el.style.background="linear-gradient(#1E293B,#0F172A)";
+  else if(b==="sunset")el.style.background="linear-gradient(#7C2D12,#1E1B4B)";
+  else if(b==="cyber")el.style.background="linear-gradient(#4C1D95,#0C4A6E)";
+  else el.style.background="radial-gradient(circle at 50% 35%,#2A3140,#11141A)";
+}
+function setAvAnim(a){avAnim=a;sfx.click();}
+function setAvTab(t){
+  avTab=t;document.querySelectorAll("#av-tabs .tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.t===t));renderAvatarTab();
+}
+function renderAvatarTab(){
+  const c=document.getElementById("av-tab-content");if(!c)return;
+  if(avTab==="presets"){
+    c.innerHTML=`<div class="opt-grid">${AV_PRESETS.map((p,i)=>`<button class="opt-card" onclick="applyPreset(${i})">${portraitSVG(p.torso,"#1E293B",p.head)}<span>${p.n}</span></button>`).join("")}</div>`;
+  }else if(avTab==="body"){
+    const mkSw=(lbl,k)=>`<div><div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:5px">${lbl}</div><div class="swatch-row">${SWATCHES.map(h=>`<button class="sw ${S.avatar[k]===h?"active":""}" style="background:${h}" onclick="setAv('${k}','${h}')"></button>`).join("")}</div></div>`;
+    c.innerHTML=`<div class="flex gap-2"><button class="btn ${S.avatar.rig==="R6"?"btn-blue":"btn-card"} btn-sm" onclick="setAv('rig','R6')">Klasik R6</button><button class="btn ${S.avatar.rig==="R15"?"btn-blue":"btn-card"} btn-sm" onclick="setAv('rig','R15')">Eklemli R15</button></div>
+      <div><label style="font-size:11.5px;color:var(--muted);font-weight:700">Boy / Ölçek (${(S.avatar.scale||1).toFixed(2)}x)</label><input type="range" min="0.85" max="1.2" step="0.05" value="${S.avatar.scale||1}" style="width:100%" oninput="setAv('scale',parseFloat(this.value))"></div>
+      ${mkSw("Kafa Rengi","head")}${mkSw("Gövde Rengi","torso")}${mkSw("Sol Kol","armL")}${mkSw("Sağ Kol","armR")}${mkSw("Sol Bacak","legL")}${mkSw("Sağ Bacak","legR")}`;
+  }else if(avTab==="faces"){
+    c.innerHTML=`<div class="opt-grid">${FACES.map(f=>`<button class="opt-card ${S.avatar.face===f.id?"active":""}" onclick="setAv('face','${f.id}')"><span>${f.n}</span></button>`).join("")}</div>`;
+  }else if(avTab==="clothes"){
+    c.innerHTML=`<div style="font-size:12px;font-weight:800;color:var(--muted)">Tişört / Ceket</div><div class="opt-grid">${SHIRTS.map(s=>`<button class="opt-card ${S.avatar.shirt===s.id?"active":""}" onclick="setAv('shirt','${s.id}')"><span>${s.n}</span></button>`).join("")}</div>`;
+  }else if(avTab==="acc"){
+    const grp=(lbl,list,uk,ak)=>`<div style="font-size:12px;font-weight:800;color:var(--muted)">${lbl}</div><div class="opt-grid">${list.map(x=>{
+      const own=S.unlocked[uk].includes(x.id)||x.p===0;const act=S.avatar[ak]===x.id;
+      return `<button class="opt-card ${act?"active":""}" onclick="pickAcc('${uk}','${ak}','${x.id}',${x.p},'${x.n}')"><span>${x.n}</span>${own?`<span style="font-size:10px;color:#6EE7B7">${act?"Takılı":"Açık"}</span>`:`<span class="opt-price">🔒 ${x.p} 🪙</span>`}</button>`;
+    }).join("")}</div>`;
+    c.innerHTML=grp("Şapka / Kafa",HATS,"hats","hat")+grp("Gözlük",GLASSES,"glasses","glasses")+grp("Sırt Aksesuarı",BACKS,"backs","back");
+  }else if(avTab==="trails"){
+    c.innerHTML=`<div class="opt-grid">${TRAILS.map(x=>{
+      const own=S.unlocked.trails.includes(x.id)||x.p===0;const act=S.avatar.trail===x.id;
+      return `<button class="opt-card ${act?"active":""}" onclick="pickAcc('trails','trail','${x.id}',${x.p},'${x.n}')"><span>${x.n}</span>${own?`<span style="font-size:10px;color:#6EE7B7">${act?"Takılı":"Açık"}</span>`:`<span class="opt-price">🔒 ${x.p} 🪙</span>`}</button>`;
+    }).join("")}</div>`;
+  }
+}
+function applyPreset(i){const p=AV_PRESETS[i];S.avatar={...S.avatar,...p};save();sfx.click();refreshAvMesh();updateTopHUD();renderAvatarTab();}
+function setAv(k,v){S.avatar[k]=v;save();sfx.click();refreshAvMesh();updateTopHUD();renderAvatarTab();}
+function pickAcc(uk,ak,id,price,name){
+  const own=S.unlocked[uk].includes(id)||price===0;
+  if(own){S.avatar[ak]=id;save();sfx.click();refreshAvMesh();renderAvatarTab();checkBadges();}
+  else if(S.coins>=price){S.coins-=price;S.unlocked[uk].push(id);S.avatar[ak]=id;save();sfx.buy();updateTopHUD();refreshAvMesh();renderAvatarTab();checkBadges();toast(`${name} açıldı!`,"#00B06F");}
+  else toast(`Yetersiz BeCoin! Gereken: ${price}`,"#EF4444");
+}
+function loopAvVP(){
+  requestAnimationFrame(loopAvVP);
+  if(document.getElementById("page-avatar").classList.contains("hidden")||!avRen)return;
+  if(!avDrag)avYaw+=.006;
+  avCam.position.set(0,1.9,avZoom);avCam.lookAt(0,1.4,0);
+  if(avMesh){
+    avMesh.rotation.y=avYaw;
+    const p=avMesh.userData.parts,t=performance.now()*.005;
+    p.armL.rotation.set(0,0,0);p.armR.rotation.set(0,0,0);p.legL.rotation.set(0,0,0);p.legR.rotation.set(0,0,0);p.torso.rotation.y=0;avMesh.position.y=0;
+    if(avAnim==="walk"){const s=Math.sin(t*2)*.65;p.legL.rotation.x=s;p.legR.rotation.x=-s;p.armL.rotation.x=-s;p.armR.rotation.x=s;}
+    else if(avAnim==="jump"){avMesh.position.y=Math.abs(Math.sin(t*1.6))*.6;p.armL.rotation.x=-2.2;p.armR.rotation.x=-2.2;}
+    else if(avAnim==="wave"){p.armR.rotation.z=2.6+Math.sin(t*3)*.35;}
+    else if(avAnim==="dance"){p.torso.rotation.y=Math.sin(t*2)*.35;p.armL.rotation.x=Math.sin(t*3)*1.1;p.armR.rotation.x=-Math.sin(t*3)*1.1;}
+  }
+  avRen.render(avScene,avCam);
+}
+
+/* Studio Hub, Community, Profile, Settings */
+const ST_TPLS=[
+  {id:"baseplate",n:"Boş Taban Plakası",d:"Sıfırdan inşa et."},
+  {id:"obby_tpl",n:"Mega Obby Şablonu",d:"Başlangıç parkuru."},
+  {id:"island",n:"Yüzen Ada",d:"Gökyüzü adası."},
+  {id:"street",n:"Şehir Sokağı",d:"Yol ve lambalar."},
+  {id:"house",n:"Ev Şablonu",d:"Hazır blok ev."}
+];
+function renderStudioHub(){
+  document.getElementById("studio-templates-grid").innerHTML=ST_TPLS.map(t=>`
+    <div class="g-card" onclick="launchStudioTpl('${t.id}')">
+      <div class="g-thumb">${gameArtSVG("studio")}<div class="g-hover-play"><span class="btn btn-play">Düzenle</span></div></div>
+      <div class="g-body"><div class="g-title">${t.n}</div><div class="g-meta"><span>${t.d}</span></div></div>
+    </div>`).join("");
+  document.getElementById("studio-projects-grid").innerHTML=S.projects.length?S.projects.map(p=>`
+    <div class="g-card"><div class="g-thumb">${gameArtSVG("studio")}</div><div class="g-body"><div class="g-title">${p.title}</div><div class="g-meta"><span>${p.blocks.length} blok</span></div>
+      <div class="flex gap-2"><button class="btn btn-play btn-sm" style="flex:1" onclick="openProject('${p.id}')">Aç</button><button class="btn btn-danger btn-sm" onclick="delProject('${p.id}')">🗑️</button></div></div></div>`).join(""):`<div style="color:var(--muted);grid-column:1/-1">Henüz kayıtlı proje yok.</div>`;
+  document.getElementById("studio-published-grid").innerHTML=S.communityMaps.length?S.communityMaps.map(m=>`
+    <div class="g-card"><div class="g-thumb">${gameArtSVG("comm:"+m.id)}</div><div class="g-body"><div class="g-title">${m.title}</div><div class="g-meta"><span>${m.cat}</span><span>${m.blocks.length} blok</span></div>
+      <div class="flex gap-2"><button class="btn btn-play btn-sm" style="flex:1" onclick="launchGame('comm:${m.id}')">Oyna</button><button class="btn btn-danger btn-sm" onclick="delPub('${m.id}')">🗑️</button></div></div></div>`).join(""):`<div style="color:var(--muted);grid-column:1/-1">Henüz yayınlanmış harita yok.</div>`;
+}
+function renderCommunity(filter,btn){
+  if(btn){btn.parentElement.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));btn.classList.add("active");}
+  document.getElementById("community-friends-grid").innerHTML=FRIENDS.map(f=>`
+    <div class="server-row"><div class="flex items-center gap-3"><div class="f-av">${portraitSVG(f.color,f.hair)}<span class="f-dot"></span></div>
+      <div><b>${f.name}</b><div style="font-size:11.5px;color:var(--emerald)">● ${f.modeLbl}</div></div></div>
+      <button class="btn btn-play btn-sm" onclick="launchGame('${f.mode}')">Katıl</button></div>`).join("");
+  const lb=[{n:S.name,c:S.coins,b:S.badges.length,me:true},...FRIENDS.map((f,i)=>({n:f.name,c:1900-i*190,b:8-Math.floor(i/2)}))].sort((a,b)=>b.c-a.c);
+  document.getElementById("community-lb").innerHTML=lb.map((r,i)=>`<div class="server-row" style="margin-top:6px;${r.me?"border-color:var(--blue)":""}"><div><b>#${i+1} ${r.n}</b></div><div style="color:var(--gold);font-weight:800">🪙 ${r.c} • 🏅 ${r.b}</div></div>`).join("");
+}
+function renderProfile(){
+  document.getElementById("prof-name-inp").value=S.name;
+  document.getElementById("prof-av-big").innerHTML=portraitSVG(S.avatar.torso,"#1E293B",S.avatar.head);
+  const req=S.level*100;
+  document.getElementById("prof-sub").textContent=`Seviye ${S.level} • ${S.xp} / ${req} XP`;
+  document.getElementById("prof-coin").textContent=`🪙 ${S.coins} BeCoin`;
+  document.getElementById("prof-xp-bar").style.width=`${Math.min(100,S.xp/req*100)}%`;
+  document.getElementById("prof-stats").innerHTML=`
+    <div class="stat-tile"><div class="stat-k">Obby Rekor Aşama</div><div class="stat-v" style="color:var(--emerald)">${S.bestObbyStage}/20</div></div>
+    <div class="stat-tile"><div class="stat-k">Tag Galibiyeti</div><div class="stat-v" style="color:#FB923C">${S.tagWins}</div></div>
+    <div class="stat-tile"><div class="stat-k">Tycoon Rebirth</div><div class="stat-v" style="color:var(--gold)">x${1+S.tycoonRebirths}</div></div>
+    <div class="stat-tile"><div class="stat-k">Konulan Blok</div><div class="stat-v" style="color:var(--blue)">${S.blocksPlaced}</div></div>`;
+  document.getElementById("prof-badges").innerHTML=BADGES.map(b=>{
+    const pr=b.prog(),done=S.badges.includes(b.id)||pr>=b.goal;
+    return `<div class="b-card ${done?"earned":""}"><div style="font-size:26px">${b.ico}</div><div style="flex:1"><b style="font-size:13px">${b.name}</b><div style="font-size:11px;color:var(--muted)">${b.desc}</div><div class="prog-bar"><div class="prog-fill" style="width:${Math.min(100,pr/b.goal*100)}%"></div></div></div></div>`;
+  }).join("");
+}
+function updateUsername(v){S.name=(v||"").trim().slice(0,16)||"BEGAME_Oyuncu";save();updateTopHUD();refreshAvMesh();}
+function syncSettingsUI(){
+  document.getElementById("s-qual").value=S.settings.quality;
+  document.getElementById("s-sky").value=S.settings.sky;
+  document.getElementById("s-sens").value=S.settings.sens;
+  document.getElementById("s-sens-v").textContent=S.settings.sens.toFixed(1);
+  document.getElementById("s-vol").value=S.settings.volume;
+  document.getElementById("s-vol-v").textContent=Math.round(S.settings.volume*100);
+  document.getElementById("s-mob").value=S.settings.mobile;
+  document.getElementById("s-fps-btn").textContent=`FPS: ${S.settings.showFps?"Açık":"Kapalı"}`;
+  document.getElementById("s-sl-btn").textContent=`Shift-Lock: ${S.settings.shiftLockDefault?"Açık":"Kapalı"}`;
+  document.getElementById("s-mute-btn").textContent=`Ses: ${S.settings.muted?"Kapalı":"Açık"}`;
+}
+function setSetting(k,v){S.settings[k]=v;save();syncSettingsUI();if(k==="sky")applySky(v);if(k==="quality")applyQuality();if(k==="mobile")applyMobileUI();}
+function toggleSetting(k){S.settings[k]=!S.settings[k];save();syncSettingsUI();if(k==="showFps")document.getElementById("hud-fps").classList.toggle("hidden",!S.settings.showFps);}
+function confirmReset(){localStorage.removeItem(SAVE_KEY);S=clone(DEF_SAVE);hideModal("reset-modal");updateTopHUD();renderHome();toast("Tüm veriler sıfırlandı.","#F5C542");}
+
+/* =====================================================================
+   6. MAIN THREE.JS 3D ENGINE
+   ===================================================================== */
+let scene,camera,renderer,world,skyDome,clouds,sunLight,hemiLight;
+let playerMesh=null,chatBubble=null,chatBubbleT=0;
+let mode=null,paused=false,commBlocks=null,activeTpl="baseplate";
+
+// Physics & Camera
+const pPos=new THREE.Vector3(0,2,0),pVel=new THREE.Vector3();
+let spawnPt=new THREE.Vector3(0,2,0),pRad=.6,pH=2.55;
+let grounded=false,coyoteT=0,jBufT=0,onIce=false,climbing=false;
+let yaw=0,pitch=.34,dist=11,shiftLock=false,rDrag=false,lMX=0,lMY=0,dTime=0,dPos={x:0,y:0};
+let walkCyc=0,stepT=0,trailT=0,emote=null,emoteT=0,respawnLockT=0;
+let hotbarIdx=0,hotbarItems=[],speedCoil=false,jumpCoil=false,dashCD=0,dashT=0;
+const keys={w:0,a:0,s:0,d:0,q:0,e:0,space:0,shift:0};
+let colliders=[],dyn=[],parts=[],ladders=[],ramps=[];
+const ray=new THREE.Raycaster(),mNDC=new THREE.Vector2();
+
+// Mode states
+let obStage=1,obCP=0,obTime=0,obDeaths=0,obDone=false,obBots=[];
+let tgTime=75,tgScore=0,tgIsIt=false,tgActive=false,tgImm=0,tgBots=[],tgArrow=null;
+let tyDrops=[],tyPads=[],tyDropT=0,tyCar=null,inCar=false;
+let rcLap=1,rcGate=0,rcTime=0,rcCD=3.2,rcActive=false,rcBots=[];
+// Studio state
+const ST_TYPES=[
+  {id:"cube",n:"Küp",w:2,h:2,d:2},{id:"plate",n:"Zemin Plakası",w:4,h:.6,d:4},{id:"ramp",n:"Rampa",w:4,h:2,d:4},
+  {id:"cyl",n:"Silindir",w:2,h:2,d:2},{id:"wall",n:"Duvar",w:6,h:4,d:1},{id:"lava",n:"Lav (Reset)",w:2,h:1,d:2},
+  {id:"tramp",n:"Trambolin",w:3,h:.6,d:3},{id:"conveyor",n:"Konveyör",w:4,h:.6,d:6},{id:"checkpoint",n:"Checkpoint",w:4,h:.6,d:4},
+  {id:"spawn",n:"Spawn Pad",w:4,h:.5,d:4},{id:"speed",n:"Hız Padi",w:4,h:.5,d:4},{id:"coin",n:"Altın Coin",w:1,h:1,d:1},
+  {id:"light",n:"Işık Küpü",w:2,h:2,d:2},{id:"tree",n:"Ağaç",w:2,h:5,d:2}
+];
+const ST_MATS=["plastic","grass","wood","brick","stone","marble","metal","neon","ice","sand"];
+const stState={tool:1,type:"cube",mat:"plastic",color:"#3B82F6",snap:2,rot:0,fly:false,play:false,blocks:[],undo:[],redo:[]};
+let stGhost=null;
+
+function initThree(){
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,380);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  document.getElementById("game-wrap").appendChild(renderer.domElement);
+
+  hemiLight=new THREE.HemisphereLight(0xffffff,0x334155,.85);scene.add(hemiLight);
+  sunLight=new THREE.DirectionalLight(0xffffff,.95);
+  sunLight.position.set(30,55,24);sunLight.castShadow=true;
+  sunLight.shadow.mapSize.set(1024,1024);
+  const d=52;sunLight.shadow.camera.left=-d;sunLight.shadow.camera.right=d;sunLight.shadow.camera.top=d;sunLight.shadow.camera.bottom=-d;
+  scene.add(sunLight);scene.add(sunLight.target);
+
+  world=new THREE.Group();scene.add(world);
+  clouds=new THREE.Group();
+  const cm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.72});
+  for(let i=0;i<18;i++){
+    const c=new THREE.Mesh(new THREE.BoxGeometry(7+Math.random()*9,1.8,5+Math.random()*5),cm);
+    c.position.set((Math.random()-.5)*180,38+Math.random()*16,(Math.random()-.5)*180);clouds.add(c);
+  }
+  scene.add(clouds);
+  stGhost=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshBasicMaterial({color:0x3b82f6,transparent:true,opacity:.45}));
+  stGhost.visible=false;scene.add(stGhost);
+
+  applySky(S.settings.sky);applyQuality();bindInputs();initStudioUI();loop();
+}
+function applyQuality(){
+  if(!renderer)return;const q=S.settings.quality;
+  renderer.shadowMap.enabled=(q!=="low");
+  renderer.setPixelRatio(q==="ultra"?Math.min(devicePixelRatio,2):q==="high"?Math.min(devicePixelRatio,1.5):q==="medium"?1.15:1);
+}
+function applySky(th){
+  if(!scene)return;
+  if(skyDome){scene.remove(skyDome);skyDome.geometry.dispose();skyDome.material.dispose();}
+  const c=document.createElement("canvas");c.width=64;c.height=256;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,0,256);
+  if(th==="sunset"){g.addColorStop(0,"#1E1B4B");g.addColorStop(.55,"#9A3412");g.addColorStop(1,"#FDE68A");scene.fog=new THREE.FogExp2("#9A3412",.007);hemiLight.intensity=.8;sunLight.intensity=.9;sunLight.color.set("#FDBA74");}
+  else if(th==="night"){g.addColorStop(0,"#020617");g.addColorStop(.7,"#0F172A");g.addColorStop(1,"#312E81");scene.fog=new THREE.FogExp2("#0F172A",.009);hemiLight.intensity=.52;sunLight.intensity=.55;sunLight.color.set("#C4B5FD");}
+  else if(th==="cyber"){g.addColorStop(0,"#1E1B4B");g.addColorStop(.5,"#701A75");g.addColorStop(1,"#0E7490");scene.fog=new THREE.FogExp2("#3B0764",.008);hemiLight.intensity=.75;sunLight.intensity=.85;sunLight.color.set("#67E8F9");}
+  else{g.addColorStop(0,"#0284C7");g.addColorStop(.65,"#38BDF8");g.addColorStop(1,"#E0F2FE");scene.fog=new THREE.FogExp2("#BAE6FD",.0048);hemiLight.intensity=.92;sunLight.intensity=.95;sunLight.color.set("#FFF7ED");}
+  x.fillStyle=g;x.fillRect(0,0,64,256);
+  if(th==="night"){x.fillStyle="#fff";for(let i=0;i<50;i++)x.fillRect(Math.random()*64,Math.random()*135,1.5,1.5);}
+  skyDome=new THREE.Mesh(new THREE.SphereGeometry(260,16,12),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide}));
+  scene.add(skyDome);
+}
+function clearWorld(){
+  while(world.children.length){
+    const o=world.children[0];world.remove(o);
+    if(o.geometry)o.geometry.dispose();
+  }
+  colliders=[];dyn=[];ladders=[];ramps=[];obBots=[];tgBots=[];rcBots=[];tyDrops=[];tyPads=[];tyCar=null;inCar=false;
+  parts.forEach(p=>scene.remove(p.m));parts=[];stGhost.visible=false;
+}
+function addBlock(x,y,z,w,h,d,col,mat="plastic",type="solid",meta={}){
+  const isGl=type==="glass"||meta.glass;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({
+    color:isGl?"#BAE6FD":"#fff",map:getMatTex(mat,col,Math.max(1,Math.round(w/4)),Math.max(1,Math.round(d/4))),
+    roughness:mat==="neon"?.2:mat==="ice"?.12:.65,metalness:mat==="metal"?.55:0,
+    transparent:isGl,opacity:isGl?.5:1,
+    emissive:(mat==="neon"||type==="tramp"||type==="lava"||type==="checkpoint")?new THREE.Color(col):new THREE.Color(0),
+    emissiveIntensity:mat==="neon"?.38:(type==="tramp"||type==="lava"?.32:0)
+  }));
+  m.position.set(x,y,z);m.castShadow=!isGl;m.receiveShadow=true;
+  m.userData={type,meta,col,mat};world.add(m);
+  const e={box:new THREE.Box3().setFromObject(m),mesh:m,type,meta,mat,orig:new THREE.Vector3(x,y,z)};
+  colliders.push(e);return e;
+}
+function burst(pos,col="#FACC15",n=12){
+  const g=new THREE.BoxGeometry(.28,.28,.28);
+  for(let i=0;i<n;i++){
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col}));m.position.copy(pos);scene.add(m);
+    parts.push({m,v:new THREE.Vector3((Math.random()-.5)*10,3+Math.random()*7,(Math.random()-.5)*10),l:.6+Math.random()*.4});
+  }
+}
+
+/* =====================================================================
+   7. LAUNCH & 6 DEEPLY CRAFTED 3D MODES
+   ===================================================================== */
+function launchGame(id){
+  audio();sfx.click();commBlocks=null;
+  let m=id;
+  if(id.startsWith("comm:")){const f=S.communityMaps.find(x=>x.id===id.slice(5));commBlocks=f?f.blocks:[];m="comm";}
+  mode=m;paused=false;S.plays[id]=(S.plays[id]||0)+1;
+  S.recent=[id,...S.recent.filter(x=>x!==id)].slice(0,4);save();
+
+  document.getElementById("shell").classList.add("hidden");
+  document.getElementById("hud").classList.remove("hidden");
+  document.getElementById("chat-box").classList.remove("hidden");
+  document.getElementById("hud-banner").classList.remove("hidden");
+  document.getElementById("studio-inspector").classList.toggle("hidden",m!=="studio");
+  document.getElementById("hud-fps").classList.toggle("hidden",!S.settings.showFps);
+  document.getElementById("countdown").classList.add("hidden");
+  shiftLock=S.settings.shiftLockDefault;
+  document.getElementById("reticle").classList.toggle("hidden",!shiftLock);
+  document.getElementById("hud-sl-btn").classList.toggle("active",shiftLock);
+  applyMobileUI();updateTopHUD();clearWorld();
+  if(playerMesh)scene.remove(playerMesh);
+  playerMesh=buildAvatar(S.avatar,S.name);scene.add(playerMesh);
+  speedCoil=false;jumpCoil=false;
+
+  document.getElementById("chat-msgs").innerHTML="";
+  addChat("Sistem",`BEGAME 7.0'a hoş geldin! Komutlar için /help yaz.`,"#00B06F");
+
+  if(m==="plaza"){buildPlaza();checkBadges();}
+  else if(m==="obby")buildObby();
+  else if(m==="studio"){stState.play=false;buildStudio(activeTpl);}
+  else if(m==="comm"){stState.play=true;buildComm(commBlocks);}
+  else if(m==="tag")buildTag();
+  else if(m==="tycoon")buildTycoon();
+  else if(m==="race")buildRace();
+
+  setupHotbar();respawnPlayer(false);renderLeaderstats();
+}
+function exitGame(to="home"){
+  mode=null;paused=false;shiftLock=false;
+  ["hud","hud-banner","leaderstats","chat-box","studio-inspector","reticle","emote-wheel","touch-ui","countdown"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+  document.getElementById("shell").classList.remove("hidden");
+  clearWorld();if(playerMesh){scene.remove(playerMesh);playerMesh=null;}
+  nav(to);updateTopHUD();
+}
+function applyMobileUI(){
+  const isT=("ontouchstart" in window)||navigator.maxTouchPoints>0;
+  const show=mode&&(S.settings.mobile==="on"||(S.settings.mobile==="auto"&&isT));
+  document.getElementById("touch-ui").style.display=show?"block":"none";
+}
+
+function setupHotbar(){
+  if(mode==="studio"){
+    hotbarItems=[{n:"Koy",ico:"➕"},{n:"Seç",ico:"🖱️"},{n:"Boya",ico:"🎨"},{n:"Sil",ico:"🗑️"},{n:"Kopya",ico:"📋"},{n:"Uçuş",ico:"🕊️"},{n:"Test",ico:"▶️"},{n:"Geri",ico:"↩️"}];
+  }else if(mode==="tag"){
+    hotbarItems=[{n:"Dash (E)",ico:"⚡"},{n:"Emote",ico:"😊"}];
+  }else if(mode==="plaza"){
+    hotbarItems=[{n:"Hız Yay",ico:"💨"},{n:"Zıp Yay",ico:"🦘"},{n:"İçecek",ico:"🥤"},{n:"Fener",ico:"🔦"},{n:"Konfeti",ico:"🎉"}];
+  }else{hotbarItems=[{n:"Emote",ico:"😊"},{n:"Yenile",ico:"🔄"}];}
+  hotbarIdx=0;
+  document.getElementById("hotbar").innerHTML=hotbarItems.map((it,i)=>`<button class="hb-slot ${i===0?"active":""}" onclick="selectHotbar(${i})"><span class="hb-num">${i+1}</span><span style="font-size:18px">${it.ico}</span><span style="font-size:9px">${it.n}</span></button>`).join("");
+}
+function selectHotbar(i){
+  hotbarIdx=i;sfx.click();
+  document.querySelectorAll(".hb-slot").forEach((b,idx)=>b.classList.toggle("active",idx===i));
+  if(mode==="studio"){
+    stState.tool=i+1;
+    if(i===5){stState.fly=!stState.fly;toast(stState.fly?"Uçuş Modu AÇIK":"Uçuş Modu KAPALI");}
+    if(i===6)toggleStudioPlay();
+    if(i===7)stUndo();
+  }else if(mode==="plaza"){
+    speedCoil=(i===0);jumpCoil=(i===1);
+    if(i===2){speedCoil=true;toast("⚡ Enerji İçeceği içildi!");}
+    if(i===4){burst(pPos.clone().add(new THREE.Vector3(0,2,0)),"#EC4899",18);sfx.chord();}
+  }else if(mode==="tag"&&i===0)tryDash();
+}
+
+/* --- 1. BEGAME PLAZA --- */
+function buildPlaza(){
+  spawnPt.set(0,1.5,14);
+  addBlock(0,-.5,0,58,1,58,"#22C55E","grass","solid");
+  addBlock(0,.04,0,28,.16,28,"#E2E8F0","marble","solid");
+  // Fountain + Crystal
+  const fb=new THREE.Mesh(new THREE.CylinderGeometry(4.4,4.8,.9,18),new THREE.MeshStandardMaterial({color:"#E2E8F0"}));fb.position.set(0,.45,0);world.add(fb);
+  const fw=new THREE.Mesh(new THREE.CylinderGeometry(3.8,3.8,.95,18),new THREE.MeshStandardMaterial({color:"#38BDF8",emissive:"#0284C7",emissiveIntensity:.3,transparent:true,opacity:.85}));fw.position.set(0,.48,0);world.add(fw);
+  const cr=new THREE.Mesh(new THREE.OctahedronGeometry(1.6,0),new THREE.MeshStandardMaterial({color:"#A855F7",emissive:"#7C3AED",emissiveIntensity:.65}));cr.position.set(0,4.5,0);world.add(cr);
+  const cl=spriteLabel("BEGAME PLAZA","rgba(15,17,21,.85)","#6EE7B7",1.15);cl.position.set(0,6.8,0);world.add(cl);
+  dyn.push({k:"spin",m:cr});
+  // Ferris wheel
+  const fwGrp=new THREE.Group();fwGrp.position.set(-22,12,-14);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(8,.45,10,24),new THREE.MeshStandardMaterial({color:"#F5C542",emissive:"#F59E0B",emissiveIntensity:.25}));
+  fwGrp.add(ring);world.add(fwGrp);dyn.push({k:"wheel",m:fwGrp});
+  // 5 Portals
+  const pts=[{m:"obby",l:"MEGA OBBY",x:-16,z:-14,c:"#EC4899"},{m:"tag",l:"TAG ARENA",x:-8,z:-18,c:"#F43F5E"},{m:"tycoon",l:"MEGA TYCOON",x:0,z:-20,c:"#F59E0B"},{m:"studio",l:"STUDIO",x:8,z:-18,c:"#10B981"},{m:"race",l:"SÜPER YARIŞ",x:16,z:-14,c:"#3B82F6"}];
+  pts.forEach(p=>{
+    addBlock(p.x,.2,p.z,4.8,.4,4.8,"#1E293B","metal","solid");
+    const r=new THREE.Mesh(new THREE.TorusGeometry(1.9,.25,10,24),new THREE.MeshStandardMaterial({color:p.c,emissive:p.c,emissiveIntensity:.7}));r.position.set(p.x,2.4,p.z);world.add(r);
+    const lb=spriteLabel(p.l,"rgba(15,17,21,.88)",p.c,.9);lb.position.set(p.x,5.1,p.z);world.add(lb);
+    dyn.push({k:"portal",m:r,pos:new THREE.Vector3(p.x,2.4,p.z),mode:p.m});
+  });
+  // Soccer pitch & ball
+  addBlock(19,.06,12,14,.14,10,"#16A34A","grass","solid");
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(.85,14,14),new THREE.MeshStandardMaterial({color:"#fff",map:getMatTex("checker","#fff",2,2)}));
+  ball.position.set(19,1.2,12);ball.castShadow=true;world.add(ball);
+  dyn.push({k:"ball",m:ball,v:new THREE.Vector3()});
+  // Trampoline garden + Daily chest
+  addBlock(-18,.3,10,4,.6,4,"#EC4899","neon","tramp");
+  addBlock(-18,.3,16,4,.6,4,"#3B82F6","neon","tramp");
+  // Mini parkour tower
+  addBlock(-20,2,0,4,4,4,"#3B82F6","plastic","solid");addBlock(-20,5,4,3,1,3,"#10B981","plastic","solid");addBlock(-20,7.5,0,3.5,1,3.5,"#FACC15","neon","coin");
+  // Streetlamps & trees
+  [[-12,12],[12,12],[-12,-6],[12,-6]].forEach(xy=>{
+    addBlock(xy[0],2.5,xy[1],.4,5,.4,"#334155","metal","solid");
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.55,10,10),new THREE.MeshBasicMaterial({color:"#FDE68A"}));b.position.set(xy[0],5.2,xy[1]);world.add(b);
+  });
+  // NPC Bots
+  FRIENDS.slice(0,6).forEach((f,i)=>{
+    const g=buildAvatar({rig:"R15",head:"#FACC15",torso:f.color,armL:"#FACC15",armR:"#FACC15",legL:"#334155",legR:"#334155",face:"smile",shirt:"hoodie",hat:i%2?"cap":"none"},f.name);
+    g.position.set(-10+i*4,0,6+(i%2)*4);world.add(g);
+    dyn.push({k:"npc",m:g,bx:-10+i*4,bz:6+(i%2)*4,ph:i*1.1});
+  });
+  setBanner("BEGAME Plaza • Portallara yürü, top oyna veya arkadaşlarınla sohbet et!");
+}
+
+/* --- 2. MEGA OBBY (20 STAGES) --- */
+function buildObby(){
+  obStage=1;obCP=0;obTime=0;obDeaths=0;obDone=false;spawnPt.set(0,2,0);
+  const cp=(x,y,z,n)=>addBlock(x,y,z,6,1,6,"#00B06F","checker","checkpoint",{cp:n,stage:n});
+  cp(0,-.5,0,1);
+  // 1-2: Basics & lava stripes
+  addBlock(0,0,-7,4.2,1,4.2,"#3B82F6","plastic","solid",{stage:1});
+  addBlock(0,.3,-14,5,1,9,"#334155","stone","solid",{stage:2});
+  addBlock(0,.9,-12,5,.35,1.2,"#F97316","lava","lava",{stage:2});
+  addBlock(0,.9,-16,5,.35,1.2,"#F97316","lava","lava",{stage:2});
+  // 3: Balance bridge + CP 5
+  addBlock(0,.5,-25,1.8,1,11,"#F59E0B","wood","solid",{stage:3});
+  // 4: Moving platforms
+  const mv1=addBlock(0,1,-35,4,.9,4,"#38BDF8","neon","solid",{stage:4});
+  dyn.push({k:"mover",e:mv1,ax:"x",amp:4.8,sp:1.7,ph:0});
+  cp(0,1,-43,5);
+  // 5-6: Laser spinner & trampoline chain
+  addBlock(0,1,-52,5,1,10,"#475569","stone","solid",{stage:5});
+  const spn=new THREE.Mesh(new THREE.BoxGeometry(7.2,.6,.6),new THREE.MeshStandardMaterial({color:"#EF4444",emissive:"#DC2626",emissiveIntensity:.6}));
+  spn.position.set(0,2.2,-52);world.add(spn);dyn.push({k:"spinner",m:spn,sp:2.2});
+  addBlock(0,1.2,-61,4,.8,4,"#EC4899","neon","tramp",{stage:6});
+  // 7: Fading blocks
+  addBlock(0,5.5,-70,3.6,.6,3.6,"#BAE6FD","ice","fade",{stage:7,glass:true});
+  addBlock(0,5.5,-76,3.6,.6,3.6,"#BAE6FD","ice","fade",{stage:7,glass:true});
+  // 8: Ice rink + CP 10
+  addBlock(0,5.5,-85,5,.8,12,"#7DD3FC","ice","ice",{stage:8});
+  // 9: Truss ladder tower
+  addBlock(0,6,-95,4,1,4,"#334155","metal","solid",{stage:9});
+  const lad=addBlock(0,9.5,-96.8,1.8,7,.4,"#F59E0B","metal","ladder",{stage:9});
+  ladders.push(lad.box);
+  cp(0,13,-101,10);
+  // 10-12: Conveyor, Glass bridge, Elevator
+  addBlock(0,13,-110,4.5,.8,10,"#1F2937","conveyor","conveyor",{stage:10,dir:new THREE.Vector3(0,0,5.5)});
+  for(let i=0;i<3;i++){
+    addBlock(-2,13,-118-i*4.5,3,.5,3,"#BAE6FD","ice",i%2===0?"solid":"fade",{stage:11,glass:true});
+    addBlock(2,13,-118-i*4.5,3,.5,3,"#BAE6FD","ice",i%2===1?"solid":"fade",{stage:11,glass:true});
+  }
+  const el1=addBlock(0,15,-135,4.2,.9,4.2,"#A855F7","neon","solid",{stage:12});
+  dyn.push({k:"mover",e:el1,ax:"y",amp:3,sp:1.6,ph:0});
+  cp(0,18,-143,15);
+  // 13-19: Hammers, Zigzag, Speed ramp, Neon path, Spiral
+  addBlock(0,18,-154,5,.8,14,"#06B6D4","conveyor","speed",{stage:15});
+  for(let i=0;i<4;i++){
+    const ang=i*1.05;addBlock(Math.sin(ang)*4.2,19+i*1.3,-167-i*4,3.4,.8,3.4,i%2?"#EC4899":"#A855F7","neon","solid",{stage:16+Math.min(3,i)});
+  }
+  // 20: Finish Throne
+  addBlock(0,24,-189,11,1,11,"#FACC15","checker","finish",{stage:20});
+  const tr=new THREE.Mesh(new THREE.CylinderGeometry(1.3,.5,2.6,8),new THREE.MeshStandardMaterial({color:"#FACC15",emissive:"#F59E0B",emissiveIntensity:.6,metalness:.8}));
+  tr.position.set(0,26.2,-189);world.add(tr);dyn.push({k:"spin",m:tr});
+  // 3 AI Obby Runners
+  for(let i=0;i<3;i++){
+    const f=FRIENDS[i+1];
+    const b=buildAvatar({rig:"R6",head:"#FACC15",torso:f.color,face:"hero",shirt:"esport"},f.name);
+    b.position.set(-2+i*2,0,-4);world.add(b);obBots.push({m:b,z:-4-i*8,sp:2.2+i*.5});
+  }
+  setBanner("Aşama 1/20 • 0.0 sn • Ölüm: 0");
+}
+
+/* --- 3. BEGAME STUDIO / SANDBOX --- */
+function initStudioUI(){
+  document.getElementById("st-type").innerHTML=ST_TYPES.map(t=>`<option value="${t.id}">${t.n}</option>`).join("");
+  document.getElementById("st-mat").innerHTML=ST_MATS.map(m=>`<option value="${m}">${m}</option>`).join("");
+  document.getElementById("st-colors").innerHTML=SWATCHES.map(h=>`<button class="sw" style="width:20px;height:20px;background:${h}" onclick="stState.color='${h}'"></button>`).join("");
+}
+function toggleInspector(){document.getElementById("studio-inspector").classList.toggle("hidden");}
+function launchStudioTpl(tpl){activeTpl=tpl;launchGame("studio");}
+function buildStudio(tpl){
+  spawnPt.set(0,2,10);addBlock(0,-.5,0,52,1,52,"#1E293B","plastic","ground");
+  const gh=new THREE.GridHelper(52,26,0x3b82f6,0x2e333b);gh.position.y=.02;world.add(gh);
+  stState.blocks=[];stState.undo=[];stState.redo=[];
+  if(tpl==="obby_tpl"){
+    [{x:0,y:1,z:4,t:"plate",m:"grass",c:"#22C55E"},{x:0,y:1.5,z:-2,t:"tramp",m:"neon",c:"#EC4899"},{x:0,y:4,z:-8,t:"plate",m:"neon",c:"#3B82F6"},{x:0,y:5,z:-8,t:"coin",m:"neon",c:"#FACC15"}].forEach(b=>stPlace(b,false));
+  }else if(tpl==="house"){
+    for(let x=-4;x<=4;x+=2)stPlace({x,y:2,z:-4,t:"cube",m:"brick",c:"#B91C1C"},false);
+    stPlace({x:0,y:4,z:-4,t:"plate",m:"wood",c:"#A16207"},false);
+  }else if(tpl==="street"){
+    for(let z=-12;z<=12;z+=4)stPlace({x:0,y:.3,z,t:"plate",m:"stone",c:"#334155"},false);
+  }
+  updateStCount();setBanner("BEGAME Studio • Sol Tık: Koy | Sağ Tık: Sil | P: Test | F: Uçuş");
+}
+function buildComm(blocks){
+  spawnPt.set(0,2,10);addBlock(0,-.5,0,52,1,52,"#1E293B","plastic","ground");
+  (blocks||[]).forEach(b=>stPlace(b,false));
+  setBanner("Topluluk Haritası • Oynama Modu");
+}
+function stPlace(b,rec=true){
+  const def=ST_TYPES.find(x=>x.id===b.t)||ST_TYPES[0];
+  let tp="sb";
+  if(b.t==="lava")tp="lava";else if(b.t==="tramp")tp="tramp";else if(b.t==="conveyor")tp="conveyor";
+  else if(b.t==="checkpoint")tp="checkpoint";else if(b.t==="coin")tp="coin";else if(b.t==="speed")tp="speed";
+  else if(b.t==="spawn"){tp="spawn";spawnPt.set(b.x,b.y+1.5,b.z);}
+  addBlock(b.x,b.y,b.z,def.w,def.h,def.d,b.c||"#3B82F6",b.m||"plastic",tp,{sb:b,dir:new THREE.Vector3(0,0,-5)});
+  stState.blocks.push(b);
+  if(rec){stState.undo.push(b);stState.redo=[];S.blocksPlaced++;save();checkBadges();updateStCount();}
+}
+function stUndo(){
+  const last=stState.undo.pop();if(!last)return;
+  const i=colliders.findIndex(c=>c.meta.sb===last);
+  if(i>=0){world.remove(colliders[i].mesh);colliders.splice(i,1);}
+  stState.blocks=stState.blocks.filter(x=>x!==last);stState.redo.push(last);updateStCount();sfx.del();
+}
+function stRedo(){const n=stState.redo.pop();if(n){stPlace(n,true);sfx.place();}}
+function stRotate(){stState.rot=(stState.rot+90)%360;toast(`Döndürme: ${stState.rot}°`);}
+function toggleStudioPlay(){stState.play=!stState.play;stGhost.visible=false;toast(stState.play?"▶️ Canlı Test Modu":"🛠️ İnşa Modu","#00B06F");setBanner(stState.play?"Test Modu • P ile İnşa Moduna Dön":"İnşa Modu • Sol Tık: Koy | Sağ Tık: Sil");}
+function updateStCount(){document.getElementById("st-count").textContent=`Blok: ${stState.blocks.length} | Grid: ${stState.snap} | F: Uçuş | P: Test`;}
+function saveStudioProject(){
+  const id="pr_"+Date.now();S.projects.unshift({id,title:"Proje "+(S.projects.length+1),blocks:clone(stState.blocks)});save();toast("Proje kaydedildi!","#00B06F");
+}
+function openProject(id){const p=S.projects.find(x=>x.id===id);if(!p)return;activeTpl="baseplate";launchGame("studio");p.blocks.forEach(b=>stPlace(b,false));updateStCount();}
+function delProject(id){S.projects=S.projects.filter(x=>x.id!==id);save();renderStudioHub();}
+function delPub(id){S.communityMaps=S.communityMaps.filter(x=>x.id!==id);save();renderStudioHub();}
+function openPublishModal(){showModal("pub-modal");}
+function confirmPublish(){
+  const title=(document.getElementById("pub-name").value||"").trim()||"Topluluk Haritası";
+  const desc=(document.getElementById("pub-desc").value||"").trim();
+  const cat=document.getElementById("pub-cat").value;
+  S.communityMaps.unshift({id:"m_"+Date.now(),title,desc,cat,blocks:clone(stState.blocks),visits:1});
+  save();checkBadges();hideModal("pub-modal");toast(`"${title}" Keşfet'te yayınlandı!`,"#00B06F");sfx.victory();
+}
+function exportStudioJSON(){
+  const bl=new Blob([JSON.stringify({version:"7.0",blocks:stState.blocks},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="begame_7_harita.json";a.click();
+}
+function importStudioJSON(ev){
+  const f=ev.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(Array.isArray(d.blocks)){activeTpl="baseplate";launchGame("studio");d.blocks.forEach(b=>stPlace(b,false));toast("Harita yüklendi!","#00B06F");}}catch(e){toast("Geçersiz JSON!","#EF4444");}};
+  r.readAsText(f);ev.target.value="";
+}
+
+/* --- 4. TAG ARENA --- */
+function buildTag(){
+  spawnPt.set(0,2,14);tgTime=75;tgScore=0;tgIsIt=false;tgActive=true;tgImm=0;
+  addBlock(0,-.5,0,46,1,46,"#1E293B","stone","solid");
+  addBlock(0,1.6,-23,48,4,1.2,"#E11D48","brick","solid");
+  addBlock(0,1.6,23,48,4,1.2,"#E11D48","brick","solid");
+  addBlock(-23,1.6,0,1.2,4,48,"#E11D48","brick","solid");
+  addBlock(23,1.6,0,1.2,4,48,"#E11D48","brick","solid");
+  addBlock(0,3.4,0,14,.8,6,"#F59E0B","wood","solid");
+  [[-16,-16],[16,-16],[-16,16],[16,16]].forEach(c=>addBlock(c[0],.3,c[1],4,.6,4,"#EC4899","neon","tramp"));
+  for(let i=0;i<6;i++){
+    const f=FRIENDS[i],it=(i===0);
+    const b=buildAvatar({rig:"R15",head:"#FACC15",torso:f.color,face:it?"hero":"smile",shirt:"esport"},it?"EBE":f.name);
+    b.position.set(-12+i*5,0,-10);
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(1,.14,8,16),new THREE.MeshBasicMaterial({color:"#F97316"}));
+    halo.rotation.x=Math.PI/2;halo.position.y=3.15;halo.visible=it;b.add(halo);world.add(b);
+    tgBots.push({m:b,halo,isIt:it,sp:6.2+Math.random()*1.2});
+  }
+  tgArrow=new THREE.Mesh(new THREE.ConeGeometry(.5,1.2,6),new THREE.MeshBasicMaterial({color:"#F97316"}));
+  tgArrow.visible=false;scene.add(tgArrow);
+  setBanner("Süre: 75 sn • EBE'den Kaç! (E: Dash)");
+}
+
+/* --- 5. MEGA TYCOON --- */
+const TY_UP=[
+  {id:"d1",n:"Temel Dropper",p:0,x:-9,z:-8},{id:"belt",n:"Konveyör Hız",p:50,x:-3,z:-8},
+  {id:"up1",n:"Lazer Geliştirici x2",p:120,x:3,z:-8},{id:"d2",n:"Demir Dropper",p:180,x:9,z:-8},
+  {id:"walls",n:"Fabrika Duvarları",p:260,x:-9,z:8},{id:"up2",n:"Plazma Geliştirici x3",p:340,x:-3,z:8},
+  {id:"d3",n:"Altın Dropper",p:440,x:3,z:8},{id:"d4",n:"Elmas Dropper",p:600,x:9,z:8},
+  {id:"auto",n:"Oto-Toplayıcı Bot",p:750,x:-6,z:14},{id:"car",n:"Spor Araç (E)",p:900,x:0,z:14},
+  {id:"rebirth",n:"Rebirth (+1 Çarpan)",p:1500,x:6,z:14}
+];
+function buildTycoon(){
+  spawnPt.set(0,2,18);
+  addBlock(0,-.5,0,42,1,42,"#22C55E","grass","solid");
+  addBlock(2,.25,0,24,.5,3.8,"#1F2937","conveyor","conveyor",{dir:new THREE.Vector3(4.5,0,0)});
+  addBlock(14.5,1.3,0,2.4,2.6,4.4,"#00B06F","neon","solid");
+  const lb=spriteLabel("SATIŞ KASASI","rgba(15,17,21,.88)","#6EE7B7",.9);lb.position.set(14.5,3.8,0);world.add(lb);
+  TY_UP.forEach(u=>{
+    if(S.tycoonOwned.includes(u.id)&&u.id!=="rebirth"){spawnTyVis(u.id);}
+    else{
+      const e=addBlock(u.x,.25,u.z,4,.5,4,u.p===0?"#00B06F":"#F59E0B","neon","typad",{u});
+      const pl=spriteLabel(`${u.n} • ${u.p===0?"BEDAVA":u.p+" 🪙"}`,"rgba(15,17,21,.9)","#F5C542",.66);pl.position.set(u.x,2,u.z);world.add(pl);
+      tyPads.push({e,pl,u});
+    }
+  });
+  setBanner(`Mega Tycoon • Çarpan: x${1+S.tycoonRebirths} • Yeşil butonlara bas!`);
+}
+function spawnTyVis(id){
+  if(id==="d1")addBlock(-9,2.4,0,2.2,2.2,2.2,"#3B82F6","metal","solid");
+  if(id==="d2")addBlock(-3,2.4,0,2.2,2.2,2.2,"#94A3B8","metal","solid");
+  if(id==="d3")addBlock(3,2.4,0,2.2,2.2,2.2,"#FACC15","neon","solid");
+  if(id==="d4")addBlock(7,2.4,0,2.2,2.2,2.2,"#38BDF8","neon","solid");
+  if(id==="up1")addBlock(-1,1.6,0,1.2,2.4,4.2,"#3B82F6","neon","solid");
+  if(id==="up2")addBlock(5,1.6,0,1.2,2.4,4.2,"#A855F7","neon","solid");
+  if(id==="walls"){addBlock(0,3.2,-12,30,6.4,1,"#BAE6FD","ice","glass",{glass:true});}
+  if(id==="car"){
+    tyCar=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.1,4.4),new THREE.MeshStandardMaterial({color:"#EF4444",metalness:.6,roughness:.3}));
+    tyCar.position.set(0,.8,12);world.add(tyCar);
+    const cl=spriteLabel("SPOR ARAÇ (E)","rgba(15,17,21,.85)","#FCA5A5",.6);cl.position.set(0,1.8,0);tyCar.add(cl);
+  }
+}
+
+/* --- 6. SÜPER YARIŞ --- */
+function buildRace(){
+  spawnPt.set(0,1.5,14);rcLap=1;rcGate=0;rcTime=0;rcCD=3.2;rcActive=false;
+  addBlock(0,-.5,-40,18,1,120,"#334155","stone","solid");
+  addBlock(0,.05,8,18,.15,3,"#F8FAFC","checker","solid");
+  addBlock(0,.1,-16,12,.15,8,"#00B06F","conveyor","speed");
+  addBlock(0,.1,-44,12,.15,8,"#00B06F","conveyor","speed");
+  addBlock(0,.3,-72,18,.6,3,"#FACC15","neon","rcgate");
+  for(let i=0;i<4;i++){
+    const f=FRIENDS[i];
+    const b=buildAvatar({rig:"R15",head:"#FACC15",torso:f.color,face:"cool",shirt:"esport"},f.name);
+    b.position.set(-6+i*4,0,10);world.add(b);rcBots.push({m:b,sp:10.5+i*.8,z:10});
+  }
+  document.getElementById("countdown").classList.remove("hidden");
+  setBanner("Süper Yarış • Tur 1/3 • 3-2-1 Hazır ol!");
+}
+
+/* =====================================================================
+   8. INPUTS, CHAT, EMOTES, ESC MENU & LEADERSTATS
+   ===================================================================== */
+function bindInputs(){
+  addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);resizeAvVP();});
+  addEventListener("blur",()=>{Object.keys(keys).forEach(k=>keys[k]=0);});
+  addEventListener("keydown",e=>{
+    if(document.activeElement.tagName==="INPUT"||document.activeElement.tagName==="TEXTAREA")return;
+    if(e.code==="Escape"&&mode){e.preventDefault();toggleEscMenu();return;}
+    if(e.code==="Slash"&&mode){e.preventDefault();document.getElementById("chat-inp").focus();return;}
+    if(e.code==="Tab"&&mode){e.preventDefault();toggleLeaderstats();return;}
+    if(!mode||paused)return;
+    if(e.ctrlKey&&e.code==="KeyZ"&&mode==="studio"){stUndo();return;}
+    if(e.ctrlKey&&e.code==="KeyY"&&mode==="studio"){stRedo();return;}
+    if(e.code==="KeyW"||e.code==="ArrowUp")keys.w=1;
+    if(e.code==="KeyS"||e.code==="ArrowDown")keys.s=1;
+    if(e.code==="KeyA"||e.code==="ArrowLeft")keys.a=1;
+    if(e.code==="KeyD"||e.code==="ArrowRight")keys.d=1;
+    if(e.code==="KeyQ"){keys.q=1;if(mode==="obby"&&obCP>0){obCP=Math.max(1,obCP-1);toast(`CP ${obCP}`);}}
+    if(e.code==="KeyE"){keys.e=1;if(mode==="tag")tryDash();if(mode==="tycoon"&&tyCar&&pPos.distanceTo(tyCar.position)<4.5){inCar=!inCar;toast(inCar?"Spor araca bindin!":"Araçtan indin.");}}
+    if(e.code==="Space"){keys.space=1;jBufT=.13;}
+    if(e.code==="ShiftLeft"){toggleShiftLock();}
+    if(e.code==="KeyR"){if(mode==="studio"&&!stState.play)stRotate();else respawnPlayer(true);}
+    if(e.code==="KeyB")toggleEmoteWheel();
+    if(e.code==="KeyP"&&mode==="studio")toggleStudioPlay();
+    if(e.code==="KeyF"&&mode==="studio"){stState.fly=!stState.fly;toast(stState.fly?"Uçuş Modu":"Yürüme Modu");}
+    const n=parseInt(e.key,10);if(n>=1&&n<=hotbarItems.length)selectHotbar(n-1);
+  });
+  addEventListener("keyup",e=>{
+    if(e.code==="KeyW"||e.code==="ArrowUp")keys.w=0;if(e.code==="KeyS"||e.code==="ArrowDown")keys.s=0;
+    if(e.code==="KeyA"||e.code==="ArrowLeft")keys.a=0;if(e.code==="KeyD"||e.code==="ArrowRight")keys.d=0;
+    if(e.code==="KeyQ")keys.q=0;if(e.code==="KeyE")keys.e=0;if(e.code==="Space")keys.space=0;
+  });
+  const cv=renderer.domElement;
+  cv.addEventListener("contextmenu",e=>e.preventDefault());
+  cv.addEventListener("pointerdown",e=>{
+    rDrag=true;lMX=e.clientX;lMY=e.clientY;dTime=performance.now();dPos={x:e.clientX,y:e.clientY};
+  });
+  addEventListener("pointermove",e=>{
+    if(mode==="studio"&&!stState.play&&!paused)updateStGhost(e.clientX,e.clientY);
+    if(!rDrag||!mode||paused)return;
+    yaw-=(e.clientX-lMX)*.0055*S.settings.sens;
+    pitch=Math.max(.06,Math.min(1.28,pitch+(e.clientY-lMY)*.0045*S.settings.sens));
+    lMX=e.clientX;lMY=e.clientY;
+  });
+  addEventListener("pointerup",e=>{
+    if(!rDrag)return;rDrag=false;
+    if(mode==="studio"&&!stState.play&&!paused&&performance.now()-dTime<260&&Math.hypot(e.clientX-dPos.x,e.clientY-dPos.y)<8)handleStClick(e.clientX,e.clientY,e.button);
+  });
+  cv.addEventListener("wheel",e=>{dist=Math.max(.35,Math.min(26,dist+e.deltaY*.012));},{passive:true});
+
+  // Mobile Stick
+  const sz=document.getElementById("stick-zone"),sk=document.getElementById("stick-knob");
+  let sAct=false;
+  sz.addEventListener("touchstart",()=>sAct=true,{passive:true});
+  sz.addEventListener("touchmove",e=>{
+    if(!sAct)return;const r=sz.getBoundingClientRect(),t=e.touches[0];
+    const dx=Math.max(-36,Math.min(36,t.clientX-r.left-58)),dy=Math.max(-36,Math.min(36,t.clientY-r.top-58));
+    sk.style.left=(34+dx)+"px";sk.style.top=(34+dy)+"px";
+    keys.w=dy<-10?1:0;keys.s=dy>10?1:0;keys.a=dx<-10?1:0;keys.d=dx>10?1:0;
+  },{passive:true});
+  sz.addEventListener("touchend",()=>{sAct=false;sk.style.left="34px";sk.style.top="34px";keys.w=keys.s=keys.a=keys.d=0;});
+  const tj=document.getElementById("t-jump");
+  tj.addEventListener("touchstart",e=>{e.preventDefault();keys.space=1;jBufT=.13;});
+  tj.addEventListener("touchend",()=>keys.space=0);
+}
+function updateStGhost(cx,cy){
+  mNDC.x=(cx/innerWidth)*2-1;mNDC.y=-(cy/innerHeight)*2+1;
+  ray.setFromCamera(mNDC,camera);
+  const hits=ray.intersectObjects(colliders.map(c=>c.mesh),false);
+  if(!hits.length||stState.tool!==1){stGhost.visible=false;return;}
+  const h=hits[0],def=ST_TYPES.find(x=>x.id===stState.type)||ST_TYPES[0],sn=stState.snap;
+  const p=h.point.clone().add(h.face.normal.clone().multiplyScalar(def.h*.5));
+  stGhost.scale.set(def.w/2,def.h/2,def.d/2);
+  stGhost.position.set(Math.round(p.x/sn)*sn,Math.max(def.h/2,Math.round(p.y/sn)*sn),Math.round(p.z/sn)*sn);
+  stGhost.material.color.set(stState.color);stGhost.visible=true;
+}
+function handleStClick(cx,cy,btn){
+  mNDC.x=(cx/innerWidth)*2-1;mNDC.y=-(cy/innerHeight)*2+1;
+  ray.setFromCamera(mNDC,camera);
+  const hits=ray.intersectObjects(colliders.map(c=>c.mesh),false);if(!hits.length)return;
+  const h=hits[0];
+  if(btn===2||stState.tool===4){
+    if(h.object.userData.type==="ground"){toast("Ana zemin silinemez!","#EF4444");return;}
+    const i=colliders.findIndex(c=>c.mesh===h.object);
+    if(i>=0){world.remove(h.object);const sb=colliders[i].meta.sb;colliders.splice(i,1);if(sb)stState.blocks=stState.blocks.filter(x=>x!==sb);updateStCount();sfx.del();}
+  }else if(stState.tool===3){
+    h.object.material.map=getMatTex(stState.mat,stState.color,1,1);h.object.material.needsUpdate=true;sfx.click();
+  }else if(stState.tool===1){
+    const def=ST_TYPES.find(x=>x.id===stState.type)||ST_TYPES[0],sn=stState.snap;
+    const p=h.point.clone().add(h.face.normal.clone().multiplyScalar(def.h*.5));
+    stPlace({x:Math.round(p.x/sn)*sn,y:Math.max(def.h/2,Math.round(p.y/sn)*sn),z:Math.round(p.z/sn)*sn,t:stState.type,m:stState.mat,c:stState.color},true);
+    sfx.place();
+  }
+}
+
+function toggleShiftLock(){
+  shiftLock=!shiftLock;document.getElementById("reticle").classList.toggle("hidden",!shiftLock);
+  document.getElementById("hud-sl-btn").classList.toggle("active",shiftLock);sfx.click();
+}
+function toggleFullscreen(){if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen().catch(()=>{});}
+function toggleEmoteWheel(){document.getElementById("emote-wheel").classList.toggle("hidden");}
+function playEmote(e){emote=e;emoteT=2.6;document.getElementById("emote-wheel").classList.add("hidden");sfx.click();}
+function toggleChat(){document.getElementById("chat-box").classList.toggle("hidden");}
+function addChat(who,msg,col="#fff"){
+  const b=document.getElementById("chat-msgs");
+  b.innerHTML+=`<div><b style="color:${col}">${who}:</b> ${msg}</div>`;b.scrollTop=b.scrollHeight;
+}
+function onChatKey(e){
+  if(e.key!=="Enter")return;const inp=e.target,v=inp.value.trim();inp.value="";inp.blur();if(!v)return;
+  if(v.startsWith("/e ")){playEmote(v.slice(3).trim());return;}
+  if(v==="/reset"){respawnPlayer(true);return;}
+  if(v==="/day"){setSetting("sky","day");return;}
+  if(v==="/sunset"){setSetting("sky","sunset");return;}
+  if(v==="/night"){setSetting("sky","night");return;}
+  if(v==="/cyber"){setSetting("sky","cyber");return;}
+  if(v==="/fps"){toggleSetting("showFps");return;}
+  if(v==="/help"){addChat("Sistem","/e dance|wave|cheer|sit|laugh|flip, /reset, /day, /sunset, /night, /cyber, /fps","#3B82F6");return;}
+  addChat(S.name,v,"#7DD3FC");
+  if(playerMesh){
+    if(chatBubble)playerMesh.remove(chatBubble);
+    chatBubble=spriteLabel(v,"rgba(255,255,255,.95)","#0F172A",.65);chatBubble.position.set(0,4.15,0);playerMesh.add(chatBubble);chatBubbleT=3.2;
+  }
+  setTimeout(()=>{const f=FRIENDS[Math.floor(Math.random()*FRIENDS.length)];addChat(f.name,["Harika!","Hadi oynayalım!","GG!","Ben de geliyorum!"][Math.floor(Math.random()*4)],f.color);},900);
+}
+function toggleLeaderstats(){document.getElementById("leaderstats").classList.toggle("hidden");renderLeaderstats();}
+function renderLeaderstats(){
+  const lbl=mode==="obby"?"Aşama":mode==="tag"?"Durum":mode==="tycoon"?"Rebirth":mode==="race"?"Tur":"BeCoin";
+  document.getElementById("ls-col2").textContent=lbl;
+  const val=mode==="obby"?`${obStage}/20`:mode==="tag"?(tgIsIt?"EBE":"Kaçıyor"):mode==="tycoon"?`x${1+S.tycoonRebirths}`:mode==="race"?`${rcLap}/3`:`🪙 ${S.coins}`;
+  document.getElementById("ls-rows").innerHTML=`<div class="ls-row me"><span>${S.name}</span><span>${val}</span></div>`+
+    FRIENDS.slice(0,4).map((f,i)=>`<div class="ls-row"><span>${f.name}</span><span>${mode==="obby"?`${Math.min(20,obStage+i)}/20`:mode==="tag"?"Oyunda":`🪙 ${400-i*60}`}</span></div>`).join("");
+}
+function toggleEscMenu(){paused=!paused;document.getElementById("esc-modal").classList.toggle("hidden",!paused);if(paused)setEscTab("players");}
+function setEscTab(t,btn){
+  if(btn){btn.parentElement.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active");}
+  const b=document.getElementById("esc-body");
+  if(t==="players")b.innerHTML=`<div class="server-row"><b>${S.name} (Sen)</b><span style="color:var(--emerald)">● Oyunda</span></div>`+FRIENDS.slice(0,5).map(f=>`<div class="server-row"><b>${f.name}</b><button class="btn btn-card btn-sm" onclick="toast('${f.name} zaten arkadaş listende!')">Arkadaş</button></div>`).join("");
+  else if(t==="settings")b.innerHTML=`<div class="flex gap-2 flex-wrap"><button class="btn btn-card" onclick="setSetting('sky','day')">☀️ Gündüz</button><button class="btn btn-card" onclick="setSetting('sky','sunset')">🌅 Gün Batımı</button><button class="btn btn-card" onclick="setSetting('sky','night')">🌙 Gece</button><button class="btn btn-card" onclick="setSetting('sky','cyber')">🌃 Siber</button><button class="btn btn-card" onclick="toggleSetting('muted')">🔇 Ses Aç/Kapat</button><button class="btn btn-card" onclick="toggleSetting('showFps')">FPS</button></div>`;
+  else b.innerHTML=`<div style="font-size:13px;line-height:1.7;color:#E5E7EB"><b>WASD / Oklar:</b> Hareket<br><b>Space:</b> Zıpla (Coyote & Buffer)<br><b>Sol Shift:</b> Shift-Lock<br><b>Sağ/Sol Sürükle:</b> Kamera • <b>Tekerlek:</b> 1. Şahıs Zoom<br><b>B:</b> İfadeler • <b>/:</b> Sohbet • <b>Tab:</b> Oyuncu Listesi<br><b>R:</b> Yeniden Doğ / Döndür</div>`;
+}
+function tryDash(){if(mode!=="tag"||dashCD>0)return;dashCD=3;dashT=.26;sfx.boing();burst(pPos,"#38BDF8",8);}
+function respawnPlayer(shatter=false){
+  if(shatter){sfx.oof();burst(pPos.clone().add(new THREE.Vector3(0,1.2,0)),S.avatar.torso,14);}
+  pPos.copy(spawnPt);pVel.set(0,0,0);grounded=false;inCar=false;
+}
+function setBanner(t){document.getElementById("hud-banner").textContent=t;}
+
+/* =====================================================================
+   9. MAIN GAME LOOP (dt <= 0.05)
+   ===================================================================== */
+let lastT=performance.now(),fpsA=0,fpsC=0;
+function loop(){
+  requestAnimationFrame(loop);
+  const now=performance.now(),dt=Math.min((now-lastT)/1000,.05);lastT=now;
+  fpsA+=dt;fpsC++;if(fpsA>=.5){document.getElementById("hud-fps").textContent=`${Math.round(fpsC/fpsA)} FPS`;fpsA=0;fpsC=0;}
+  clouds.children.forEach(c=>{c.position.x+=dt*.5;if(c.position.x>95)c.position.x=-95;});
+
+  if(mode&&!paused){
+    updatePlayer(dt);updateWorld(dt);updateParticles(dt);updateCamera();
+  }
+  renderer.render(scene,camera);
+}
+function updatePlayer(dt){
+  if(!playerMesh)return;
+  if(dashCD>0)dashCD=Math.max(0,dashCD-dt);
+  const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const rgt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const dir=new THREE.Vector3();
+  if(keys.w)dir.add(fwd);if(keys.s)dir.sub(fwd);if(keys.a)dir.sub(rgt);if(keys.d)dir.add(rgt);
+  if(mode==="race"&&!rcActive)dir.set(0,0,0);
+
+  let sp=inCar?24:(speedCoil?16:10.5);
+  if(dashT>0){dashT-=dt;sp=26;}
+  const mv=dir.lengthSq()>0;
+  if(mv){
+    dir.normalize();
+    const acc=onIce?3.5:18;
+    pVel.x=THREE.MathUtils.lerp(pVel.x,dir.x*sp,Math.min(1,acc*dt));
+    pVel.z=THREE.MathUtils.lerp(pVel.z,dir.z*sp,Math.min(1,acc*dt));
+    playerMesh.rotation.y=shiftLock?yaw+Math.PI:Math.atan2(dir.x,dir.z);
+  }else{
+    const fric=onIce?.985:.78;pVel.x*=fric;pVel.z*=fric;
+  }
+
+  if(mode==="studio"&&stState.fly){
+    pVel.y=(keys.space?12:0)-(keys.q?12:0);
+    pPos.addScaledVector(pVel,dt);
+  }else{
+    if(grounded)coyoteT=.12;else coyoteT=Math.max(0,coyoteT-dt);
+    if(jBufT>0)jBufT=Math.max(0,jBufT-dt);
+    climbing=false;
+    const pb=new THREE.Box3(new THREE.Vector3(pPos.x-pRad,pPos.y,pPos.z-pRad),new THREE.Vector3(pPos.x+pRad,pPos.y+pH,pPos.z+pRad));
+    for(const lb of ladders)if(pb.intersectsBox(lb)){climbing=true;break;}
+    if(climbing&&keys.w){pVel.y=7.5;}
+    else{
+      if(jBufT>0&&coyoteT>0){pVel.y=jumpCoil?18.5:13.5;grounded=false;coyoteT=0;jBufT=0;sfx.jump();}
+      pVel.y-=31*dt;
+    }
+    pPos.addScaledVector(pVel,dt);
+    grounded=false;onIce=false;
+    const pBox=new THREE.Box3(new THREE.Vector3(pPos.x-pRad,pPos.y,pPos.z-pRad),new THREE.Vector3(pPos.x+pRad,pPos.y+pH,pPos.z+pRad));
+    for(const c of colliders){
+      if(!c.mesh.visible||c.type==="ladder")continue;
+      if(pBox.intersectsBox(c.box)){
+        const top=c.box.max.y-pBox.min.y;
+        if(pVel.y<=0&&top>0&&top<1.45){
+          pPos.y=c.box.max.y;pVel.y=0;grounded=true;
+          if(c.mat==="ice")onIce=true;
+          handleHit(c,dt);
+        }
+      }
+    }
+  }
+  if(pPos.y<-22){
+    if(mode==="obby"){obDeaths++;S.obbyDeaths++;}
+    respawnPlayer(true);
+  }
+  playerMesh.position.copy(pPos);
+  if(inCar&&tyCar){tyCar.position.set(pPos.x,pPos.y+.6,pPos.z);tyCar.rotation.y=playerMesh.rotation.y;}
+  sunLight.position.set(pPos.x+28,pPos.y+52,pPos.z+22);sunLight.target.position.copy(pPos);
+
+  // Animations
+  const p=playerMesh.userData.parts,t=performance.now()*.005;
+  if(emoteT>0){
+    emoteT-=dt;
+    if(emote==="wave")p.armR.rotation.z=2.6+Math.sin(t*4)*.35;
+    else if(emote==="dance"){p.torso.rotation.y=Math.sin(t*3)*.35;p.armL.rotation.x=Math.sin(t*4)*1.1;p.armR.rotation.x=-Math.sin(t*4)*1.1;}
+    else if(emote==="cheer"){p.armL.rotation.z=-2.7;p.armR.rotation.z=2.7;}
+    else if(emote==="sit"){p.legL.rotation.x=-1.4;p.legR.rotation.x=-1.4;}
+    else if(emote==="laugh"){p.torso.rotation.x=Math.sin(t*6)*.18;}
+    else if(emote==="flip"){playerMesh.rotation.x=t*3;}
+  }else{
+    playerMesh.rotation.x=0;p.torso.rotation.y=0;p.torso.rotation.x=0;p.armL.rotation.z=0;p.armR.rotation.z=0;
+    if(mv&&grounded){
+      walkCyc+=dt*13;const s=Math.sin(walkCyc)*.72;
+      p.legL.rotation.x=s;p.legR.rotation.x=-s;p.armL.rotation.x=-s;p.armR.rotation.x=s;
+      stepT-=dt;if(stepT<=0){sfx.step(onIce?"ice":"plastic");stepT=.27;}
+    }else if(!grounded){p.armL.rotation.x=-.7;p.armR.rotation.x=-.7;p.legL.rotation.x=.25;p.legR.rotation.x=-.25;}
+    else{p.legL.rotation.x*=.8;p.legR.rotation.x*=.8;p.armL.rotation.x*=.8;p.armR.rotation.x*=.8;}
+  }
+
+  // Trail
+  if(mv&&S.avatar.trail!=="none"){
+    trailT-=dt;if(trailT<=0){
+      trailT=.08;const tc=S.avatar.trail==="rainbow"?`hsl(${(performance.now()*.2)%360},90%,60%)`:S.avatar.trail==="fire"?"#F97316":S.avatar.trail==="neon"?"#38BDF8":"#FACC15";
+      const d=new THREE.Mesh(new THREE.BoxGeometry(.24,.24,.24),new THREE.MeshBasicMaterial({color:tc}));d.position.set(pPos.x,pPos.y+.3,pPos.z);scene.add(d);
+      parts.push({m:d,v:new THREE.Vector3(0,.6,0),l:.4});
+    }
+  }
+  if(chatBubbleT>0){chatBubbleT-=dt;if(chatBubbleT<=0&&chatBubble){playerMesh.remove(chatBubble);chatBubble=null;}}
+}
+function handleHit(c,dt){
+  if(c.type==="tramp"){pVel.y=21.5;grounded=false;sfx.boing();burst(pPos,"#EC4899",8);}
+  else if(c.type==="lava"){if(mode==="obby"){obDeaths++;S.obbyDeaths++;}sfx.zap();respawnPlayer(true);}
+  else if(c.type==="conveyor"||c.type==="speed"){const d=c.meta.dir||new THREE.Vector3(0,0,-8);pPos.addScaledVector(d,dt*1.3);}
+  else if(c.type==="fade"&&!c.meta.fading){c.meta.fading=true;setTimeout(()=>{c.mesh.visible=false;setTimeout(()=>{c.mesh.visible=true;c.meta.fading=false;},2400);},500);}
+  else if(c.type==="coin"&&c.mesh.visible){c.mesh.visible=false;addReward(25,10,innerWidth/2,innerHeight*.45);sfx.coin();burst(c.mesh.position,"#FACC15",8);}
+  else if(c.type==="checkpoint"&&mode==="obby"&&c.meta.cp>obCP){
+    obCP=c.meta.cp;obStage=Math.max(obStage,obCP);S.bestObbyStage=Math.max(S.bestObbyStage,obStage);
+    spawnPt.set(c.mesh.position.x,c.box.max.y+1.5,c.mesh.position.z);
+    addReward(30,20,innerWidth/2,innerHeight*.4);sfx.chord();burst(pPos,"#00B06F",12);toast(`Checkpoint ${obCP} kaydedildi!`,"#00B06F");
+  }else if(c.type==="finish"&&mode==="obby"&&!obDone){
+    obDone=true;S.bestObbyStage=20;sfx.victory();burst(pPos,"#FACC15",28);addReward(500,200);
+    if(!S.bestObbyTime||obTime<S.bestObbyTime)S.bestObbyTime=obTime;save();
+    document.getElementById("res-title").textContent="🏆 20/20 Mega Obby Bitti!";
+    document.getElementById("res-text").innerHTML=`Süren: <b>${obTime.toFixed(1)} sn</b><br>Ölüm: <b>${obDeaths}</b><br>Ödül: <b>+500 BeCoin & +200 XP</b>`;
+    document.getElementById("res-retry").onclick=()=>{hideModal("result-modal");launchGame("obby");};
+    showModal("result-modal");
+  }else if(c.type==="typad"&&mode==="tycoon"){
+    const u=c.meta.u;
+    if(S.coins>=u.p){
+      S.coins-=u.p;
+      if(u.id==="rebirth"){S.tycoonRebirths++;S.tycoonOwned=[];addReward(300,150);sfx.victory();toast("Rebirth! +1 Kalıcı Çarpan & +300 BeCoin!","#F5C542");launchGame("tycoon");return;}
+      S.tycoonOwned.push(u.id);save();updateTopHUD();sfx.buy();checkBadges();
+      world.remove(c.mesh);const p=tyPads.find(x=>x.u.id===u.id);if(p)world.remove(p.pl);colliders=colliders.filter(x=>x!==c);
+      spawnTyVis(u.id);toast(`${u.n} inşa edildi!`,"#00B06F");
+    }
+  }
+  if(mode==="obby"&&c.meta.stage&&c.meta.stage>obStage)obStage=c.meta.stage;
+}
+function updateWorld(dt){
+  const t=performance.now()*.001;
+  if(mode==="obby"&&!obDone){
+    obTime+=dt;setBanner(`Aşama ${obStage}/20 • ${obTime.toFixed(1)} sn • Ölüm: ${obDeaths}`);
+    obBots.forEach(b=>{b.z-=dt*b.sp;if(b.z<-185)b.z=-4;b.m.position.set(b.m.position.x,Math.abs(Math.sin(t*5+b.sp))*1.2,b.z);});
+  }
+  if(mode==="tag"&&tgActive){
+    tgTime-=dt;if(tgImm>0)tgImm-=dt;
+    setBanner(`Süre: ${Math.max(0,Math.ceil(tgTime))} sn • ${tgIsIt?"EBE SENSİN!":"KAÇ!"} (E: Dash)`);
+    tgBots.forEach(b=>{
+      const d=pPos.distanceTo(b.m.position);
+      if(b.isIt){
+        const v=new THREE.Vector3().subVectors(pPos,b.m.position);v.y=0;
+        if(v.length()>.2){v.normalize();b.m.position.addScaledVector(v,b.sp*dt);b.m.rotation.y=Math.atan2(v.x,v.z);}
+        if(d<1.6&&tgImm<=0){tgImm=2.4;tgIsIt=true;b.isIt=false;b.halo.visible=false;sfx.tag();toast("EBELENDİN! Bir botu yakala!","#EF4444");}
+      }else{
+        const v=new THREE.Vector3().subVectors(b.m.position,pPos);v.y=0;
+        if(v.length()<9&&v.length()>.1){v.normalize();b.m.position.addScaledVector(v,(b.sp-.6)*dt);b.m.position.x=Math.max(-20,Math.min(20,b.m.position.x));b.m.position.z=Math.max(-20,Math.min(20,b.m.position.z));}
+        if(tgIsIt&&d<1.8&&tgImm<=0){tgImm=2.4;tgIsIt=false;b.isIt=true;b.halo.visible=true;tgScore++;sfx.tag();toast("Harika! Botu ebeledin!","#00B06F");}
+      }
+    });
+    if(tgTime<=0){
+      tgActive=false;const win=!tgIsIt;if(win){S.tagWins++;addReward(150,100);sfx.victory();}else addReward(40,30);
+      document.getElementById("res-title").textContent=win?"🎉 Kazandın!":"Tur Bitti!";
+      document.getElementById("res-text").innerHTML=win?"Ebelenmeden hayatta kaldın! +150 BeCoin":"Güzel mücadele! +40 BeCoin";
+      document.getElementById("res-retry").onclick=()=>{hideModal("result-modal");launchGame("tag");};showModal("result-modal");
+    }
+  }
+  if(mode==="tycoon"){
+    const mult=1+S.tycoonRebirths;tyDropT-=dt*(S.tycoonOwned.includes("belt")?1.8:1);
+    if(tyDropT<=0){
+      tyDropT=1.5;const sp=(x,val,col)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.85,.85,.85),new THREE.MeshStandardMaterial({color:col}));m.position.set(x,1,0);world.add(m);tyDrops.push({m,val});};
+      if(S.tycoonOwned.includes("d1"))sp(-9,15*mult,"#3B82F6");
+      if(S.tycoonOwned.includes("d2"))sp(-3,30*mult,"#94A3B8");
+      if(S.tycoonOwned.includes("d3"))sp(3,55*mult,"#FACC15");
+      if(S.tycoonOwned.includes("d4"))sp(7,90*mult,"#38BDF8");
+    }
+    for(let i=tyDrops.length-1;i>=0;i--){
+      const d=tyDrops[i];d.m.position.x+=dt*4.5;
+      if(d.m.position.x>14){world.remove(d.m);tyDrops.splice(i,1);addReward(d.val,1);sfx.buy();}
+    }
+  }
+  if(mode==="race"){
+    if(!rcActive){
+      rcCD-=dt;const el=document.getElementById("countdown");
+      if(rcCD>0)el.textContent=Math.ceil(rcCD);
+      else{rcActive=true;el.textContent="BAŞLA!";sfx.go();setTimeout(()=>el.classList.add("hidden"),700);}
+    }else{
+      rcTime+=dt;
+      rcBots.forEach(b=>{b.z-=dt*b.sp;if(b.z<-72)b.z=12;b.m.position.z=b.z;});
+      if(pPos.z<-70){rcLap++;pPos.z=12;sfx.chord();if(rcLap>3){rcActive=false;S.bestRaceTime=S.bestRaceTime?Math.min(S.bestRaceTime,rcTime):rcTime;addReward(250,150);sfx.victory();document.getElementById("res-title").textContent="🏁 Yarış Bitti!";document.getElementById("res-text").innerHTML=`Süren: <b>${rcTime.toFixed(1)} sn</b><br>Ödül: <b>+250 BeCoin</b>`;document.getElementById("res-retry").onclick=()=>{hideModal("result-modal");launchGame("race");};showModal("result-modal");}}
+      setBanner(`Süper Yarış • Tur ${Math.min(3,rcLap)}/3 • ${rcTime.toFixed(1)} sn`);
+    }
+  }
+  dyn.forEach(o=>{
+    if(o.k==="spin"){o.m.rotation.y+=dt*1.4;o.m.rotation.x+=dt*.5;}
+    else if(o.k==="wheel")o.m.rotation.z+=dt*.22;
+    else if(o.k==="spinner"){o.m.rotation.y+=dt*o.sp;if(o.m.position.distanceTo(pPos)<2.4){obDeaths++;sfx.zap();respawnPlayer(true);}}
+    else if(o.k==="mover"){o.e.mesh.position[o.ax]=o.e.orig[o.ax]+Math.sin(t*o.sp+o.ph)*o.amp;o.e.box.setFromObject(o.e.mesh);}
+    else if(o.k==="portal"){o.m.rotation.y+=dt;if(pPos.distanceTo(o.pos)<2.6)launchGame(o.mode);}
+    else if(o.k==="npc"){o.m.position.x=o.bx+Math.sin(t*.7+o.ph)*1.5;}
+    else if(o.k==="ball"){
+      const d=o.m.position.distanceTo(pPos);
+      if(d<1.9){const k=new THREE.Vector3().subVectors(o.m.position,pPos).setY(0).normalize();o.v.addScaledVector(k,14);sfx.boing();}
+      o.m.position.addScaledVector(o.v,dt);o.v.multiplyScalar(.94);
+    }
+  });
+}
+function updateParticles(dt){
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];p.l-=dt;p.m.position.addScaledVector(p.v,dt);p.v.y-=14*dt;
+    if(p.l<=0){scene.remove(p.m);parts.splice(i,1);}
+  }
+}
+function updateCamera(){
+  const fp=dist<=.45;
+  if(playerMesh&&playerMesh.userData.parts)playerMesh.userData.parts.head.visible=!fp;
+  if(fp){
+    camera.position.set(pPos.x,pPos.y+2.25,pPos.z);
+    camera.lookAt(pPos.x-Math.sin(yaw)*4,pPos.y+2.25-Math.sin(pitch)*2,pPos.z-Math.cos(yaw)*4);
+  }else{
+    const offR=shiftLock?1.15:0;
+    const ox=Math.sin(yaw)*Math.cos(pitch)*dist+Math.cos(yaw)*offR;
+    const oy=Math.sin(pitch)*dist+2.2;
+    const oz=Math.cos(yaw)*Math.cos(pitch)*dist-Math.sin(yaw)*offR;
+    camera.position.set(pPos.x+ox,pPos.y+oy,pPos.z+oz);
+    camera.lookAt(pPos.x+Math.cos(yaw)*offR*.5,pPos.y+1.85,pPos.z-Math.sin(yaw)*offR*.5);
+  }
+}
+
+/* Global bindings */
+Object.assign(window,{
+  nav,onGlobalSearch,toggleNotifs,claimDaily,renderDiscover,openGameDetail,setGdTab,toggleFavCurrent,voteCurrent,buyPerk,
+  setAvBackdrop,setAvAnim,setAvTab,applyPreset,setAv,pickAcc,
+  launchStudioTpl,openProject,delProject,delPub,importStudioJSON,renderCommunity,updateUsername,
+  setSetting,toggleSetting,showModal,hideModal,confirmReset,
+  launchGame,exitGame,selectHotbar,toggleInspector,stRotate,stUndo,stRedo,toggleStudioPlay,saveStudioProject,exportStudioJSON,openPublishModal,confirmPublish,
+  toggleShiftLock,toggleFullscreen,toggleEmoteWheel,playEmote,toggleChat,onChatKey,toggleLeaderstats,toggleEscMenu,setEscTab,respawnPlayer
+});
+
+window.onload=()=>{updateTopHUD();syncSettingsUI();renderHome();initAvVP();initThree();};
+})();
+</script>
+</body>
+</html>
